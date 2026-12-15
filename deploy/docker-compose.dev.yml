@@ -1,0 +1,21 @@
+# 开发用：仅 PostgreSQL（应用进程在宿主机跑 uv/vite）
+services:
+  pg:
+    image: postgres:16-alpine
+    container_name: motorpulse-pg
+    environment:
+      POSTGRES_USER: motorpulse
+      POSTGRES_PASSWORD: motorpulse
+      POSTGRES_DB: motorpulse
+    ports:
+      - "15432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motorpulse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata_dev:

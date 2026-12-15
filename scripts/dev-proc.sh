@@ -7,7 +7,7 @@ UVICORN="$DIR/.venv/bin/uvicorn"
 
 start() {
   case "$1" in
-    api)       nohup "$UVICORN" app.main:app --port 8000 > /tmp/mp-api.log 2>&1 & ;;
+    api)       (cd "$DIR" && nohup "$UVICORN" app.main:app --port 8000 > /tmp/mp-api.log 2>&1 &) ;;
     collector) (cd "$DIR" && nohup "$PY" -m app.collector > /tmp/mp-collector.log 2>&1 &) ;;
     simulator) (cd "$DIR" && nohup "$PY" -m app.simulator > /tmp/mp-sim.log 2>&1 &) ;;
   esac

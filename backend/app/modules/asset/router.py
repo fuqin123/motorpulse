@@ -300,7 +300,7 @@ async def motor_detail(code: str, _: User = Depends(current_user), db: AsyncSess
         lineName=lines[m.line_id].name if m.line_id in lines else "",
         ownerName=owner.display_name if owner else "",
         followed=followed,
-        sensors=[SensorOut.model_validate(s).model_dump() for s in sensors],
+        sensors=[SensorOut.model_validate(s).model_dump(by_alias=True) for s in sensors],
         latest={
             "temp": float(latest.temp) if latest and latest.temp is not None else None,
             "currentA": float(latest.current_a) if latest and latest.current_a is not None else None,

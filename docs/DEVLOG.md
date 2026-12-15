@@ -5,18 +5,33 @@
 
 ## 2026-12-15 · 项目启动与全程开发记录
 
-### 环境
+### M5 前端构建与真机验证（2026-12-15 下午）
 
-- 本机 Linux (Ubuntu 24.04, 内核 6.8)，非 Windows；"下载不进 C 盘"约束在 Linux 下的落实方式：
-  uv 装到 `~/.local/bin`、虚拟环境在 `backend/.venv`、pnpm store 在 `~/.local/share/pnpm`、
-  npm cache 在 `~/.npm`，全部位于家目录。若移植到 Windows 开发，需显式设置
-  `UV_CACHE_DIR=D:\dev\cache\uv`、`npm config set cache D:\dev\cache\npm`、
-  `pnpm config set store-dir D:\dev\store\pnpm`，并把 `docker` 数据根迁出 C 盘。
-- Docker 已有 `postgres:16-alpine` 镜像，直接复用；开发库用 `deploy/docker-compose.dev.yml`
-  映射 **15432**（避开本机其他项目的 5432）。
-- 安装 uv：环境无 uv，采用官方安装脚本装到用户目录（不污染系统 Python，规避 PEP 668）。
+- [决策] 无系统浏览器可用 → 装 Playwright + Chromium headless 到 `~/tools/pw`（家目录，满足"不进 C 盘"）；
+  系统库缺失（libatk 等）且无 sudo → `apt-get download` 下载 deb 解包到 `~/tools/libs`，
+  用 `LD_LIBRARY_PATH` 加载；中文字体（fonts-noto-cjk）解包到 `~/.local/share/fonts`。
+  巡检脚本 `~/tools/pw/check-mp.cjs`：登录 → 遍历 15 个页面/视口 → 收集控制台错误 + 截图 /tmp/mp-shots。
+- [bug] 总览页崩溃 `Rendered more hooks than during the previous render` →
+  原因：早退 `if (isLoading) return <Spin/>` 写在了若干 useMemo 之前，加载态切换时 hooks 数量变化 →
+  修复：全部 hooks（含 useMemos）置于早退之前；`overview.data` 的取值（kpi/zones）移到早退之后，
+  `zones` 用 `overview.data?.zoneHealth ?? []` 放 hook 区供 memo 使用。教训：早退必须考虑 isLoading 与 !data 两种态。
+- [bug] 单机详情传感器表 `Cannot read properties of undefined (reading 'toString')` →
+  `SensorOut.model_dump()` 又漏了 `by_alias=True`，前端拿到 `register_address` 而 `registerAddress` 为 undefined。
+  同类第三次踩坑，已写进 AGENT.md 约定。
+- [决策] TanStack Router 布局路由（pathless `id:'app'`）导致 route id 带 `/app` 前缀：
+  `useSearch({from})` 需要 id、`nav({to})` 需要路径；reducer 式 search 更新跨路由类型不兼容。
+  统一改用 `useNavHref()/useNavSearch()`（href 导航）+ validateSearch 全可选字段（默认值在使用处兜底），
+  放弃散点导航的严格 search 类型检查——收益/成本比不划算，记录为已知偏离。
+- [bug] Vite 8（Rolldown 内核）不支持对象式 `manualChunks` → 改用 `advancedChunks.groups`（echarts/antd/vendor 分包）。
+- [bug] antd 6 弃用警告：Drawer `width`→`size="large"`、Modal `destroyOnClose`→`destroyOnHidden`。
+- [bug] dev-proc.sh 的 api 分支没 cd 进 backend，uvicorn 从仓库根启动报 `No module named 'app'`，且被误判为"进程无故死"→
+  修复脚本后稳定。教训：进程"莫名消失"先看启动日志最后一行，再怀疑运行期问题。
+- [验证] 15/15 页面（含 390px 移动端视口）渲染成功、0 控制台错误；
+  总览/台账/单机详情/告警抽屉/采集健康/移动端列表截图核对，数据全部来自真实库与真实采集周期；
+  04:00 UTC 周期 298/300 成功（恰好命中两个注入故障点位），T-M-058-01 补采 3/3 次后 expired；
+  collector 在真实周期中按去重规则自动创建/恢复/闭环链路告警（A-2409 时间线：triggered→recovered→closed auto_recovered）。
 
-（开发过程条目按里程碑持续追加在下方各小节）
+### M1-M4 后端联调（2026-12-15 下午）
 
 ### M1-M4 后端联调（2026-12-15 下午）
 

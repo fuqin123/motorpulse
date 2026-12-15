@@ -1,0 +1,100 @@
+# 生产部署（Ubuntu 24.04 单机）
+# 首次：cp .env.example .env && 编辑 → docker compose build → up -d
+# 发布：docker compose build → docker compose run --rm migrate → docker compose up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-motorpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-motorpulse}
+      POSTGRES_DB: ${POSTGRES_DB:-motorpulse}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motorpulse"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    # 不对外暴露端口（compose 网络内访问）
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: runtime
+    restart: "no"
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-motorpulse}:${POSTGRES_PASSWORD:-motorpulse}@postgres:5432/${POSTGRES_DB:-motorpulse}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["alembic", "upgrade", "head"]
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-motorpulse}:${POSTGRES_PASSWORD:-motorpulse}@postgres:5432/${POSTGRES_DB:-motorpulse}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request as u; u.urlopen('http://localhost:8000/healthz')\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  collector:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-motorpulse}:${POSTGRES_PASSWORD:-motorpulse}@postgres:5432/${POSTGRES_DB:-motorpulse}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["python", "-m", "app.collector"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  # 硬件未到位时启动模拟器（生产接真实网关时移除本服务，改网关地址）
+  simulator:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    command: ["python", "-m", "app.simulator", "--host", "0.0.0.0"]
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+volumes:
+  pgdata:
