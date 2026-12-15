@@ -1,0 +1,50 @@
+[project]
+name = "motorpulse"
+version = "2.0.0"
+description = "MotorPulse 大电机风险监测平台 — api / collector / simulator"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168,<0.200",
+    "uvicorn[standard]>=0.38",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.14,<3",
+    "sqlalchemy[asyncio]>=2.1,<3",
+    "asyncpg>=0.31",
+    "alembic>=1.17",
+    "apscheduler>=3.11,<4",
+    "pymodbus>=3.16,<4",
+    "pwdlib[argon2]>=0.3",
+    "openpyxl>=3.1",
+    "structlog>=25.1",
+    "python-multipart>=0.0.20",
+    "lark-oapi>=1.9,<2",
+    "httpx>=0.29",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "pytest-asyncio>=1.3",
+    "ruff>=0.14",
+    "mypy>=1.19",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
