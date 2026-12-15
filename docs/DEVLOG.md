@@ -5,6 +5,18 @@
 
 ## 2026-12-15 · 项目启动与全程开发记录
 
+### 收尾（2026-12-15 傍晚）
+
+- [bug] collector 真实周期里告警通知入队崩溃 `'coroutine' object has no attribute 'owner_user_id'` →
+  原因：`_alarm_card_payload` 里 `db.get()/db.scalar()` 忘写 `await`（拿到 coroutine 就取属性），
+  且第一轮周期告警通知入队失败会中断整个周期收尾 →
+  修复：改 async + await db.get；单测补齐；用真实告警回放验证 enqueue 通过。
+  教训：SQLAlchemy AsyncSession 所有 IO 方法都必须 await，出错点在"看起来能跑的同步写法"。
+- [补] 单元测试 18 例：派生指标（振动总值/平均电流/负载率/不平衡/运行状态阈值）、
+  规则引擎（越限/预警余量/过载/不平衡 1.2× 升级/停机跳过/基线偏离仅在运行态判定/温升斜率回归）、
+  分区边界（跨年）、模拟器布局与画像确定性。pytest.ini 加 `pythonpath = .`。
+- 镜像构建（deploy/Dockerfile 多阶段）已编写；受本机时间预算限制未做完整 docker build 演练，列为待办。
+
 ### M5 前端构建与真机验证（2026-12-15 下午）
 
 - [决策] 无系统浏览器可用 → 装 Playwright + Chromium headless 到 `~/tools/pw`（家目录，满足"不进 C 盘"）；

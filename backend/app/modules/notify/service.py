@@ -92,7 +92,7 @@ async def enqueue_alarm_notifications(db: AsyncSession, alarm) -> None:
         ))
         return
 
-    card = build_alarm_card(_alarm_card_payload(db, alarm), get_settings().public_base_url)
+    card = build_alarm_card(await _alarm_card_payload(db, alarm), get_settings().public_base_url)
     content = json.dumps(card, ensure_ascii=False)
     # 值班群
     db.add(Notification(
@@ -117,16 +117,14 @@ async def enqueue_alarm_notifications(db: AsyncSession, alarm) -> None:
     await db.flush()
 
 
-def _alarm_card_payload(db: AsyncSession, alarm) -> dict:
-    from sqlalchemy import select as _sel
-
+async def _alarm_card_payload(db: AsyncSession, alarm) -> dict:
     from app.modules.asset.models import Motor
     from app.modules.auth.models import User
 
-    motor = db.scalar(_sel(Motor).where(Motor.id == alarm.motor_id)) if alarm.motor_id else None
+    motor = await db.get(Motor, alarm.motor_id) if alarm.motor_id else None
     owner = None
     if motor and motor.owner_user_id:
-        owner = db.scalar(_sel(User).where(User.id == motor.owner_user_id))
+        owner = await db.get(User, motor.owner_user_id)
     return {
         "id": alarm.id, "code": alarm.code, "level": alarm.level, "title": alarm.title,
         "valueText": alarm.value_text, "limitText": alarm.limit_text, "advice": alarm.advice,
@@ -149,7 +147,7 @@ async def enqueue_escalation_notifications(db: AsyncSession, alarm) -> None:
             break
     if not target_spec:
         return
-    card = build_alarm_card(_alarm_card_payload(db, alarm), get_settings().public_base_url)
+    card = build_alarm_card(await _alarm_card_payload(db, alarm), get_settings().public_base_url)
     content = json.dumps(card, ensure_ascii=False)
     target = str(target_spec.get("target", ""))
     if target == "owner" and alarm.motor_id:
