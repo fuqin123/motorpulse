@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+.eslintcache
+
+# 环境与密钥
+.env
+.env.local
+*.pem
+
+# 数据与日志
+*.log/
+logs/
+pgdata/
+*.sqlite3
+
+# 编辑器/系统
+.idea/
+.vscode/
+.DS_Store
+*.swp

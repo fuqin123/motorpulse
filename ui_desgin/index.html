@@ -1,0 +1,2922 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MotorPulse 2.0 · 产品原型</title>
+<style>
+/* ============================================================
+   MotorPulse 2.0 — 工业监测界面
+   Operate 模式：密度优先、对齐优先、数值优先
+   ============================================================ */
+:root{
+  --bg:#F4F6F9;
+  --surface:#FFFFFF;
+  --surface-2:#F7F9FC;
+  --surface-3:#EDF1F6;
+  --hover:#F4F7FB;
+
+  --line:#E2E8F0;
+  --line-2:#EDF1F6;
+  --line-3:#CBD5E1;
+
+  --text:#0B1220;
+  --text-2:#41506B;
+  --text-3:#667085;
+
+  --brand:#0B7285;
+  --brand-ink:#075863;
+  --brand-soft:#E6F4F6;
+  --brand-line:#B6DCE1;
+
+  --ok:#0F7B52;
+  --ok-soft:#E6F6EE;
+  --ok-line:#B3E3CC;
+
+  --warn:#A85A05;
+  --warn-soft:#FFF4E3;
+  --warn-line:#F0CE9B;
+
+  --crit:#B32248;
+  --crit-soft:#FDEBEF;
+  --crit-line:#F3BFCC;
+
+  --off:#5A6B84;
+  --off-soft:#F2F4F7;
+  --off-line:#DDE2EA;
+
+  --m-temp:#C2410C;
+  --m-amp:#0E7490;
+  --m-vib:#6D28D9;
+  --m-load:#1D4ED8;
+
+  --shadow:0 1px 2px rgba(16,24,40,.04);
+  --shadow-lg:0 16px 40px -20px rgba(16,24,40,.32);
+
+  --r:12px; --r-sm:8px;
+  --sidebar-w:224px; --topbar-h:56px;
+  --gap:12px; --pad:16px; --row-h:42px;
+  --font:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+body.compact{
+  --gap:10px; --pad:12px; --row-h:34px;
+  font-size:12.5px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  font-size:13px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font-family:inherit;font-size:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#C4CFDD;border-radius:9px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#A9B6C7}
+::-webkit-scrollbar-track{background:transparent}
+::selection{background:rgba(11,114,133,.16)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+
+/* ---------- 骨架 ---------- */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  position:fixed;left:0;top:0;bottom:0;width:var(--sidebar-w);z-index:40;
+  background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;
+}
+.brand{display:flex;align-items:center;gap:9px;padding:14px 14px 12px;border-bottom:1px solid var(--line-2)}
+.brand-mark{
+  width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;
+  background:var(--brand);
+}
+.brand-mark svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:1.8}
+.brand-name{font-size:14px;font-weight:700;letter-spacing:-.2px;line-height:1.15}
+.brand-name em{font-style:normal;color:var(--brand)}
+.brand-sub{font-size:11px;color:var(--text-3)}
+
+.nav{flex:1;overflow-y:auto;padding:8px 8px 8px}
+.nav-group{
+  font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--text-3);
+  padding:12px 8px 5px;
+}
+.nav-item{
+  position:relative;display:flex;align-items:center;gap:9px;
+  padding:7px 9px;margin-bottom:1px;border-radius:7px;
+  font-size:12.5px;color:var(--text-2);font-weight:500;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.nav-item svg{width:15px;height:15px;flex:none;stroke-width:1.7;opacity:.75}
+.nav-item:hover{background:var(--surface-3);color:var(--text)}
+.nav-item.active{background:var(--brand-soft);color:var(--brand-ink);font-weight:650}
+.nav-item.active svg{opacity:1;color:var(--brand)}
+.nav-count{margin-left:auto;font-size:11px;color:var(--text-3);font-weight:500}
+.nav-item.active .nav-count{color:var(--brand)}
+.nav-badge{
+  margin-left:auto;min-width:17px;height:17px;padding:0 5px;border-radius:9px;
+  display:grid;place-items:center;font-size:11px;font-weight:700;
+  background:var(--crit-soft);color:var(--crit);
+}
+.nav-zone{padding:9px 9px 10px;border-top:1px solid var(--line-2)}
+.nav-zone .t{font-size:11px;letter-spacing:.1em;color:var(--text-3);font-weight:600;margin-bottom:5px}
+.zone-row{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:11.5px;color:var(--text-2);cursor:pointer}
+.zone-row:hover{color:var(--brand)}
+.zone-row i{width:6px;height:6px;border-radius:2px;flex:none}
+.zone-row b{margin-left:auto;font-weight:600;color:var(--text-3);font-variant-numeric:tabular-nums}
+.user-row{display:flex;align-items:center;gap:8px;padding:8px 12px 12px;border-top:1px solid var(--line-2)}
+.avatar{
+  width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-size:11px;font-weight:700;color:#fff;background:var(--brand);
+}
+.user-row b{display:block;font-size:12px;font-weight:600;line-height:1.25}
+.user-row span{font-size:11px;color:var(--text-3)}
+
+.main{flex:1;min-width:0;margin-left:var(--sidebar-w)}
+.topbar{
+  position:sticky;top:0;z-index:30;height:var(--topbar-h);
+  display:flex;align-items:center;gap:12px;padding:0 20px;
+  background:var(--surface);border-bottom:1px solid var(--line);
+}
+.page-title h1{font-size:16px;font-weight:700;letter-spacing:-.2px;line-height:1.2}
+.page-title p{font-size:12px;color:var(--text-3);margin-top:1px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.search{
+  display:flex;align-items:center;gap:6px;width:236px;padding:6px 10px;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:7px;
+  color:var(--text-3);transition:border .15s,box-shadow .15s,background .15s;
+}
+.search:focus-within{background:#fff;border-color:var(--brand-line);box-shadow:0 0 0 3px rgba(11,114,133,.1)}
+.search svg{width:14px;height:14px;flex:none}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:12px;color:var(--text)}
+.search input::placeholder{color:var(--text-3)}
+.search kbd{font-family:inherit;font-size:11px;color:var(--text-3);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.pill{
+  display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface-2);
+  font-size:11px;color:var(--text-2);white-space:nowrap;
+}
+.dot{width:6px;height:6px;border-radius:50%;flex:none}
+.dot.ok{background:var(--ok)}
+.dot.crit{background:var(--crit)}
+.dot.warn{background:var(--warn)}
+.dot.off{background:var(--off)}
+.dot.live{background:var(--brand);animation:livePulse 2.4s ease-out infinite}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(11,114,133,.45)}70%{box-shadow:0 0 0 5px rgba(11,114,133,0)}100%{box-shadow:0 0 0 0 rgba(11,114,133,0)}}
+.icon-btn{
+  position:relative;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--surface);color:var(--text-2);
+  transition:background .15s,color .15s,border .15s;
+}
+.icon-btn:hover{background:var(--surface-2);color:var(--text);border-color:var(--line-3)}
+.icon-btn svg{width:15px;height:15px;stroke-width:1.7}
+.icon-btn .badge{
+  position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;padding:0 4px;
+  border-radius:8px;background:var(--crit);color:#fff;font-size:11px;font-weight:700;
+  display:grid;place-items:center;border:2px solid #fff;
+}
+
+.content{padding:14px 20px 40px;max-width:1720px;margin:0 auto}
+.page{display:none}
+.page.active{display:block}
+
+.hamburger{display:none}
+#page-motors thead th:nth-child(2){position:sticky;left:72px;z-index:4;background:var(--surface-2)}
+#page-motors tbody td:nth-child(2){position:sticky;left:72px;z-index:2}
+
+/* ---------- 通用 ---------- */
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  position:relative;min-width:0;
+}
+.card-head{
+  display:flex;align-items:center;gap:8px;padding:11px var(--pad) 0;
+  min-height:38px;
+}
+.card-head h2{font-size:12.5px;font-weight:650;letter-spacing:-.1px;white-space:nowrap}
+.card-head .sub{font-size:12px;color:var(--text-3);white-space:nowrap}
+.card-head .right{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.card-head h2{order:1}
+.card-head .sub{order:2;margin-right:auto}
+.card-head .right{order:3}
+.card-body{padding:10px var(--pad) var(--pad)}
+.card-body.tight{padding:6px 8px 8px}
+.card-body.flush{padding:0}
+
+.btn{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:7px;
+  font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap;
+  transition:background .15s,border .15s,color .15s;
+}
+.btn svg{width:13px;height:13px;stroke-width:1.8}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-ink)}
+.btn-ghost{background:var(--surface);border-color:var(--line);color:var(--text-2)}
+.btn-ghost:hover{background:var(--surface-2);border-color:var(--line-3);color:var(--text)}
+.btn-sm{padding:4px 9px;font-size:11.5px;border-radius:6px}
+.link-btn{font-size:11.5px;color:var(--brand);font-weight:600;cursor:pointer;white-space:nowrap}
+.link-btn:hover{text-decoration:underline;text-underline-offset:3px}
+
+.chip{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface);color:var(--text-2);
+  font-size:11.5px;font-weight:500;white-space:nowrap;cursor:pointer;transition:all .15s;
+}
+.chip:hover{border-color:var(--line-3);color:var(--text)}
+.chip.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-ink);font-weight:650}
+.chip .cnt{font-size:11px;color:var(--text-3);font-weight:500;font-variant-numeric:tabular-nums}
+.chip.on .cnt{color:var(--brand)}
+.seg{display:inline-flex;background:var(--surface-3);border-radius:7px;padding:2px;gap:1px}
+.seg button{padding:3px 9px;border-radius:5px;font-size:11px;font-weight:550;color:var(--text-2);transition:all .15s}
+.seg button:hover{color:var(--text-2)}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.1);font-weight:650}
+
+.badge{
+  display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;
+  font-size:11px;font-weight:600;white-space:nowrap;line-height:1.6;
+}
+.badge svg{width:10px;height:10px;stroke-width:2.2}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.crit{background:var(--crit-soft);color:var(--crit)}
+.badge.off{background:var(--off-soft);color:var(--off)}
+.badge.info{background:#EAF0FE;color:#2554C7}
+.badge.mut{background:var(--surface-3);color:var(--text-2)}
+.tag{
+  font-size:11px;color:var(--text-3);border:1px solid var(--line-2);border-radius:4px;
+  padding:0 5px;background:var(--surface-2);line-height:1.7;white-space:nowrap;
+}
+.unit{font-size:.62em;font-weight:500;color:var(--text-3);margin-left:1px}
+
+/* ---------- 指标带（替代五张 KPI 卡） ---------- */
+.band{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  margin-bottom:var(--gap);overflow:hidden;
+}
+.band-cell{
+  position:relative;padding:11px 14px 12px;border-right:1px solid var(--line-2);
+  min-width:0;overflow:hidden;
+}
+.band-cell:last-child{border-right:0}
+.band-cell:hover{background:var(--surface-2)}
+.band-l{font-size:11px;color:var(--text-3);display:flex;align-items:center;gap:5px}
+.band-l svg{width:12px;height:12px;stroke-width:1.8}
+.band-v{display:flex;align-items:baseline;gap:3px;margin-top:2px}
+.band-v b{font-size:23px;font-weight:700;letter-spacing:-.6px;line-height:1.1;font-variant-numeric:tabular-nums}
+.band-v i{font-style:normal;font-size:11px;color:var(--text-3);font-weight:500}
+.band-s{font-size:11px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band-s b{color:var(--text-2);font-weight:600}
+.band-spark{position:absolute;right:10px;bottom:9px;width:64px;height:22px;opacity:.5}
+.band-cell[data-tone="crit"] .band-v b{color:var(--crit)}
+.band-cell[data-tone="warn"] .band-v b{color:var(--warn)}
+
+/* ---------- 网格 ---------- */
+.grid{display:grid;gap:var(--gap);align-items:start}
+.grid-8-4{grid-template-columns:minmax(0,2.05fr) minmax(0,1fr)}
+.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.eq{align-items:stretch}
+.stack{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.stack.fill{height:100%}
+.stack.fill > .card:last-child{flex:1;display:flex;flex-direction:column}
+.card-foot{margin-top:auto;border-top:1px solid var(--line-2);padding:7px var(--pad);display:flex;gap:12px;font-size:11px;color:var(--text-3)}
+.card-foot b{color:var(--text-2);font-weight:600}
+.mt{margin-top:var(--gap)}
+
+/* ---------- 区域 / 产线健康 ---------- */
+.health{padding:2px 8px 8px}
+.health-area{
+  display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;
+  padding:7px 6px 4px;margin-top:2px;
+}
+.health-area .n{font-size:11px;font-weight:650;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.health-area .n i{width:6px;height:6px;border-radius:2px}
+.health-area .m{font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.health-line{
+  display:grid;grid-template-columns:132px minmax(0,1fr) 96px 46px;align-items:center;gap:10px;
+  padding:5px 6px;border-radius:6px;cursor:pointer;transition:background .14s;
+}
+.health-line:hover{background:var(--surface-2)}
+.health-line .nm{font-size:11.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.health-line .nm span{color:var(--text-3);font-size:11px;margin-left:4px}
+.bar{height:6px;border-radius:3px;background:var(--surface-3);display:flex;overflow:hidden}
+.bar i{display:block;height:100%;transform-origin:left}
+.bar i + i{margin-left:1px}
+.health-line .mv{font-size:11px;color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.health-line .mv b{color:var(--text-2);font-weight:600}
+.health-line .ab{font-size:11px;text-align:right;font-weight:600;color:var(--text-3);white-space:nowrap}
+.health-line .ab.c{color:var(--crit)}
+
+/* ---------- 异常队列 ---------- */
+.pri{padding:2px 8px 6px}
+.pri-row{
+  display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:9px;
+  padding:6px 6px;border-radius:6px;cursor:pointer;transition:background .14s;
+}
+.pri-row:hover{background:var(--surface-2)}
+.pri-row + .pri-row{border-top:1px solid var(--line-2)}
+.pri-ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center}
+.pri-ic svg{width:12px;height:12px;stroke-width:2}
+.pri-ic.crit{background:var(--crit-soft);color:var(--crit)}
+.pri-ic.warn{background:var(--warn-soft);color:var(--warn)}
+.pri-main{min-width:0}
+.pri-main b{display:block;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pri-main p{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pri-t{font-size:11px;color:var(--text-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- 采集链路 ---------- */
+.chain{padding:8px var(--pad) 10px;display:flex;align-items:stretch;gap:4px}
+.hop{flex:1;min-width:0;text-align:center;background:var(--surface-2);border-radius:6px;padding:5px 4px}
+.hop b{display:block;font-size:11px;font-weight:650;white-space:nowrap}
+.hop span{font-size:11px;color:var(--text-3);white-space:nowrap}
+.chain .ar{color:var(--line-3);align-self:center;font-size:11px;flex:none}
+
+.dist{padding:3px 0 1px}
+.dist-row{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;align-items:center;gap:9px;padding:4px 0}
+.dist-row .n{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dist-row .v{font-size:11px;color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums}
+
+.loop{padding:1px 0 0}
+.loop-item{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:start;padding:6px 0}
+.loop-item + .loop-item{border-top:1px solid var(--line-2)}
+.loop-item .ic{color:var(--ok);margin-top:1px}
+.loop-item .ic svg{width:12px;height:12px;stroke-width:2.2}
+.loop-item b{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loop-item p{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loop-item time{font-size:11px;color:var(--text-3);white-space:nowrap}
+
+/* ---------- 矩阵 ---------- */
+.matrix-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px var(--pad) 0}
+.matrix-head .right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px;padding:8px var(--pad) 12px}
+.mx-area{
+  grid-column:1/-1;display:flex;align-items:center;gap:7px;
+  font-size:11px;color:var(--text-3);font-weight:600;letter-spacing:.04em;
+  padding:6px 1px 2px;border-bottom:1px solid var(--line-2);margin-bottom:2px;
+}
+.mx-area i{width:6px;height:6px;border-radius:2px}
+.mx-area b{color:var(--text-2);font-weight:650;letter-spacing:0;font-size:11px}
+.mx-area span{margin-left:auto;font-weight:500;letter-spacing:0}
+.tile{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  height:34px;padding:0 7px;border-radius:5px;border:1px solid var(--line-2);
+  background:var(--surface-2);font-variant-numeric:tabular-nums;
+  transition:border-color .13s,box-shadow .13s;
+}
+.tile:hover{border-color:var(--line-3);box-shadow:0 2px 6px -3px rgba(16,24,40,.35);z-index:1}
+.tile .c{font-size:11px;font-weight:650}
+.tile .v{font-size:11px;color:var(--text-3)}
+.tile.ok{background:var(--ok-soft);border-color:var(--ok-line)}
+.tile.ok .c{color:#0A6242}
+.tile.ok .v{color:#3C7A61}
+.tile.warn{background:var(--warn-soft);border-color:var(--warn-line)}
+.tile.warn .c{color:var(--warn)}
+.tile.warn .v{color:#8A5E22}
+.tile.crit{background:var(--crit-soft);border-color:var(--crit-line)}
+.tile.crit .c{color:var(--crit)}
+.tile.crit .v{color:#8F2A44}
+.tile.off{background:var(--off-soft);border-color:var(--off-line)}
+.tile.off .c{color:var(--off)}
+.tile.off .v{color:var(--off)}
+.legend{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--text-3)}
+.legend i{width:7px;height:7px;border-radius:2px;display:inline-block;margin-right:4px}
+body.compact .matrix{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:3px}
+body.compact .tile{height:28px;padding:0 5px}
+body.compact .tile .c{font-size:11px}
+
+/* ---------- 图表 ---------- */
+.chart-wrap{padding:2px 8px 6px;position:relative}
+.chart-wrap svg{width:100%;height:auto;display:block;overflow:visible}
+.chart-legend{display:flex;gap:12px;align-items:center;padding:0 4px 4px;font-size:11px;color:var(--text-2);flex-wrap:wrap}
+.chart-legend .it{display:flex;align-items:center;gap:5px}
+.chart-legend i{width:9px;height:3px;border-radius:2px;display:block}
+.tipbox{
+  position:absolute;z-index:8;pointer-events:none;background:#fff;border:1px solid var(--line);
+  border-radius:7px;padding:6px 8px;box-shadow:var(--shadow-lg);font-size:11px;
+  opacity:0;transition:opacity .1s;min-width:110px;
+}
+.tipbox.on{opacity:1}
+.tipbox .h{font-size:11px;color:var(--text-3);margin-bottom:3px}
+.tipbox .r{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tipbox .r i{width:7px;height:7px;border-radius:2px}
+.tipbox .r b{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums}
+
+/* ---------- 表格（内部滚动 + 吸附表头/首列） ---------- */
+.toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.toolbar .sep{width:1px;height:18px;background:var(--line);flex:none}
+.toolbar .grow{flex:1}
+.sel{
+  height:28px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);
+  font-size:11.5px;color:var(--text-2);cursor:pointer;max-width:190px;
+}
+.sel:hover{border-color:var(--line-3)}
+.table-scroll{
+  overflow:auto;max-height:calc(100vh - 306px);min-height:320px;
+}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+thead th{
+  position:sticky;top:0;z-index:3;background:var(--surface-2);text-align:left;
+  font-size:11px;font-weight:600;color:var(--text-3);letter-spacing:.02em;
+  padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+thead th:first-child{left:0;z-index:5}
+thead th.sortable{cursor:pointer;user-select:none}
+thead th.sortable:hover{color:var(--text-2)}
+tbody td{
+  height:var(--row-h);padding:0 10px;border-bottom:1px solid var(--line-2);
+  vertical-align:middle;white-space:nowrap;background:var(--surface);
+}
+tbody tr:hover td{background:var(--hover)}
+tbody tr.clickable{cursor:pointer}
+tbody td.sticky{position:sticky;left:0;z-index:2}
+tbody tr:hover td.sticky{background:var(--hover)}
+td .name{font-weight:600;font-size:12px;display:block;line-height:1.3}
+td .sub{font-size:11px;color:var(--text-3);display:block;line-height:1.3}
+td.r{text-align:right}
+.mc{font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.1px}
+.mc small{font-size:11px;color:var(--text-3);font-weight:500;margin-left:1px}
+.mc.hot{color:var(--m-temp)}
+.mc.bad{color:var(--crit)}
+.mc.dim{color:var(--text-3);font-weight:500}
+.trunc{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+table.tbl-fixed{table-layout:fixed}
+table.tbl-fixed td,table.tbl-fixed th{overflow:hidden;text-overflow:ellipsis}
+.table-foot{display:flex;align-items:center;gap:10px;padding:8px var(--pad);font-size:11px;color:var(--text-3)}
+.table-foot .sp{flex:1}
+body.compact tbody td{font-size:11.5px}
+body.compact td .name{font-size:11.5px}
+body.compact thead th{padding:5px 10px}
+
+/* ---------- 告警 ---------- */
+.rule-row{display:grid;grid-template-columns:74px minmax(0,1fr) 26px;align-items:center;gap:8px;padding:4px 0}
+.rule-row .n{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule-row .v{font-size:11px;color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums}
+.week{display:flex;align-items:flex-end;gap:5px;height:62px;padding:2px 0 0}
+.week .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%}
+.week .col i{display:block;width:100%;max-width:16px;border-radius:2px 2px 0 0;background:var(--brand-line);transform-origin:bottom}
+.week .col.hi i{background:var(--brand)}
+.week .col em{font-style:normal;font-size:11px;color:var(--text-3)}
+
+/* ---------- 单机详情 ---------- */
+.dhead{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:var(--gap)}
+.dhead h1{font-size:20px;font-weight:700;letter-spacing:-.4px;display:flex;align-items:center;gap:8px;line-height:1.2}
+.dhead .meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.dhead .meta span{font-size:11px;color:var(--text-3)}
+.dhead .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.mband{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:var(--gap);overflow:hidden}
+.mcell{padding:11px 14px 12px;border-right:1px solid var(--line-2);min-width:0}
+.mcell:last-child{border-right:0}
+.mcell .l{font-size:11px;color:var(--text-3);display:flex;align-items:center;gap:5px}
+.mcell .l i{width:6px;height:6px;border-radius:2px}
+.mcell .v{font-size:22px;font-weight:700;letter-spacing:-.6px;line-height:1.25;margin-top:1px;font-variant-numeric:tabular-nums}
+.mcell .v small{font-size:11px;font-weight:500;color:var(--text-3);letter-spacing:0;margin-left:2px}
+.mcell .r{font-size:11px;color:var(--text-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcell .spark{height:22px;margin-top:4px}
+.bar3{display:flex;gap:3px;margin-top:7px}
+.bar3 .b{flex:1;height:4px;border-radius:2px;background:var(--surface-3);overflow:hidden}
+.bar3 .b i{display:block;height:100%;border-radius:2px;background:var(--m-amp)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line-2);font-size:11.5px}
+.kv:first-child{border-top:0}
+.kv .k{color:var(--text-3);white-space:nowrap}
+.kv .v{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.rule-line{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line-2)}
+.rule-line:first-child{border-top:0}
+.rule-line .ic{color:var(--text-3);margin-top:1px}
+.rule-line .ic svg{width:13px;height:13px}
+.rule-line b{display:block;font-size:11.5px;color:var(--text-2);font-weight:600}
+.rule-line p{font-size:11px;color:var(--text-3)}
+.mini-alarm{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:8px;align-items:start;padding:6px 0;border-top:1px solid var(--line-2);cursor:pointer}
+.mini-alarm:first-child{border-top:0}
+.mini-alarm .d{width:6px;height:6px;border-radius:50%;margin-top:5px}
+.mini-alarm b{display:block;font-size:11.5px;font-weight:600}
+.mini-alarm p{font-size:11px;color:var(--text-3)}
+.mini-alarm time{font-size:11px;color:var(--text-3);white-space:nowrap}
+.dist-bar{display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--surface-3);margin:5px 0 7px;gap:1px}
+.dist-bar i{display:block;height:100%;transform-origin:left}
+
+/* ---------- 采集健康 ---------- */
+.sli{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:var(--gap);overflow:hidden}
+.sli-cell{padding:10px 14px 11px;border-right:1px solid var(--line-2)}
+.sli-cell:last-child{border-right:0}
+.sli-cell .l{font-size:11px;color:var(--text-3)}
+.sli-cell .v{font-size:19px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.sli-cell .v small{font-size:11px;font-weight:500;color:var(--text-3)}
+.sli-cell .t{font-size:11px;color:var(--text-3)}
+.gw-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:8px var(--pad) 12px}
+.gw{border:1px solid var(--line);border-radius:8px;padding:8px 9px;background:var(--surface)}
+.gw.down{background:#FFFBFC;border-color:var(--crit-line)}
+.gw-top{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.gw-top b{font-size:11.5px;font-weight:650}
+.gw-top .badge{margin-left:auto}
+.gw-line{display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);padding:1px 0}
+.gw-line b{color:var(--text-2);font-weight:600;font-variant-numeric:tabular-nums}
+.gw-bar{height:4px;border-radius:2px;background:var(--surface-3);margin-top:6px;overflow:hidden;display:flex;gap:1px}
+.gw-bar i{display:block;height:100%}
+.gantt{padding:4px var(--pad) 10px}
+.gantt-row{display:grid;grid-template-columns:46px 1fr 42px;align-items:center;gap:8px;margin-bottom:4px}
+.gantt-row .lab{font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.gantt-track{position:relative;height:24px;background:var(--surface-3);border-radius:4px;overflow:hidden}
+.gantt-track i{position:absolute;height:3px;border-radius:2px}
+.gantt-row .dur{font-size:11px;color:var(--text-2);text-align:right;font-variant-numeric:tabular-nums}
+.gantt-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin:2px 0 0 54px;padding-right:50px}
+.gantt-legend{display:flex;gap:9px;font-size:11px;color:var(--text-3);padding:6px 0 0 54px;flex-wrap:wrap}
+.gantt-legend span{display:flex;align-items:center;gap:4px}
+.gantt-legend i{width:9px;height:3px;border-radius:2px}
+
+/* ---------- 拓扑 / 策略 ---------- */
+.topo{padding:10px var(--pad) 12px;display:flex;align-items:stretch;gap:6px}
+.topo-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.topo-node{background:var(--surface-2);border-radius:7px;padding:7px 6px;text-align:center}
+.topo-node b{display:block;font-size:11px;font-weight:650}
+.topo-node span{font-size:11px;color:var(--text-3)}
+.topo-ar{align-self:center;color:var(--line-3);font-size:13px}
+.feishu{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--surface-2)}
+.feishu .fh{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-3);margin-bottom:5px}
+.feishu .fh b{color:var(--text-2);font-weight:650}
+.feishu .ft{font-size:11.5px;font-weight:650;color:var(--text)}
+.feishu .fd{font-size:11px;color:var(--text-2);margin-top:2px;line-height:1.55}
+.feishu .fa{display:flex;gap:6px;margin-top:7px}
+.feishu .fa span{font-size:11px;border:1px solid var(--line);background:#fff;border-radius:5px;padding:2px 8px;color:var(--text-2)}
+
+/* ---------- 抽屉 / Toast ---------- */
+.scrim{position:fixed;inset:0;z-index:80;background:rgba(11,18,32,.26);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:90;width:430px;max-width:94vw;
+  background:#fff;border-left:1px solid var(--line);box-shadow:-16px 0 40px -30px rgba(16,24,40,.5);
+  transform:translateX(102%);transition:transform .26s var(--ease);display:flex;flex-direction:column;
+}
+.drawer.on{transform:none}
+.drawer-head{display:flex;align-items:flex-start;gap:10px;padding:15px 18px 12px;border-bottom:1px solid var(--line-2)}
+.drawer-head h2{font-size:14px;font-weight:700}
+.drawer-head p{font-size:11px;color:var(--text-3);margin-top:1px}
+.drawer-body{flex:1;overflow-y:auto;padding:14px 18px 24px}
+.section-title{font-size:11px;letter-spacing:.09em;color:var(--text-3);font-weight:600;margin:0 0 7px}
+.box2{background:var(--surface-2);border-radius:8px;padding:8px 10px}
+.box2 .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.box2 .l{font-size:11px;color:var(--text-3)}
+.timeline{position:relative;padding-left:16px}
+.timeline::before{content:'';position:absolute;left:3px;top:4px;bottom:8px;width:1.5px;background:var(--line-2)}
+.tl{position:relative;padding:0 0 12px}
+.tl:last-child{padding-bottom:0}
+.tl::before{
+  content:'';position:absolute;left:-16px;top:3px;width:8px;height:8px;border-radius:50%;
+  background:#fff;border:1.5px solid var(--line-3);
+}
+.tl.hot::before{border-color:var(--crit);background:var(--crit-soft)}
+.tl.done::before{border-color:var(--ok);background:var(--ok-soft)}
+.tl b{font-size:11.5px;display:block;font-weight:650}
+.tl p{font-size:11px;color:var(--text-3)}
+.tl time{font-size:11px;color:var(--text-3)}
+.input{
+  width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;
+  padding:7px 10px;font-size:12px;color:var(--text);outline:none;resize:vertical;
+}
+.input:focus{background:#fff;border-color:var(--brand-line);box-shadow:0 0 0 3px rgba(11,114,133,.1)}
+.toast{
+  position:fixed;left:50%;bottom:24px;z-index:120;transform:translate(-50%,10px);
+  background:#0B1220;color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;
+  box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;transition:all .22s;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ============================================================
+   移动端（查看 + 闭环）
+   ============================================================ */
+.mobile-shell{display:none;position:relative}
+.m-app{display:flex;flex-direction:column;height:100dvh;background:var(--bg);width:100%;overflow:hidden}
+.m-header{
+  flex:none;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background:#fff;border-bottom:1px solid var(--line);position:relative;z-index:5;
+}
+.m-header .row{display:flex;align-items:center;gap:8px}
+.m-header h1{font-size:16px;font-weight:700;letter-spacing:-.3px;line-height:1.2}
+.m-header .sub{font-size:11px;color:var(--text-3)}
+.m-back{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;border:1px solid var(--line);background:var(--surface-2);color:var(--text-2)}
+.m-back svg{width:15px;height:15px}
+.m-search{display:flex;align-items:center;gap:6px;margin-top:8px;padding:7px 10px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;color:var(--text-3)}
+.m-search svg{width:14px;height:14px;flex:none}
+.m-search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:12.5px;color:var(--text)}
+.m-body{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 10px calc(60px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.m-screen{display:none;min-width:0}
+.m-screen.active{display:block}
+.m-chips{display:flex;gap:6px;overflow-x:auto;padding:1px 0 8px;scrollbar-width:none}
+.m-chips::-webkit-scrollbar{display:none}
+.m-chips .chip{flex:none;padding:5px 10px;font-size:11.5px}
+.m-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin-bottom:7px;position:relative}
+.m-card.off{background:var(--surface-2)}
+.m-top{display:flex;align-items:center;gap:7px;margin-bottom:1px}
+.m-top b{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-top .badge{margin-left:auto;flex:none}
+.m-loc{font-size:11px;color:var(--text-3);margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.m-metric{background:var(--surface-2);border-radius:6px;padding:5px 7px;min-width:0}
+.m-metric .l{font-size:11px;color:var(--text-3)}
+.m-metric .v{font-size:14px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.m-metric .v small{font-size:11px;font-weight:500;color:var(--text-3)}
+.m-foot{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:11px;color:var(--text-3)}
+.m-foot .sp{flex:1}
+.m-hero{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.m-hero .top{display:flex;align-items:flex-start;gap:8px}
+.m-hero .name{font-size:16px;font-weight:700;letter-spacing:-.3px;line-height:1.25}
+.m-hero .loc{font-size:11px;color:var(--text-3);margin-top:2px}
+.m-big{display:flex;align-items:baseline;gap:5px;margin-top:9px}
+.m-big .v{font-size:35px;font-weight:750;letter-spacing:-1.4px;line-height:1}
+.m-big .u{font-size:12px;color:var(--text-3);font-weight:500}
+.m-bar{height:5px;border-radius:3px;background:var(--surface-3);margin-top:8px;overflow:hidden}
+.m-bar i{display:block;height:100%;border-radius:3px;transform-origin:left}
+.m-sec{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.m-sec h3{font-size:11.5px;font-weight:650;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.m-sec h3 span{margin-left:auto;font-size:11px;color:var(--text-3);font-weight:500}
+.m-kv{display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-top:1px solid var(--line-2)}
+.m-kv:first-of-type{border-top:0}
+.m-kv .k{color:var(--text-3)}
+.m-kv .v{font-weight:600;font-variant-numeric:tabular-nums}
+.m-alarm{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:7px;padding:6px 0;border-top:1px solid var(--line-2)}
+.m-alarm:first-child{border-top:0}
+.m-alarm .d{width:6px;height:6px;border-radius:50%;margin-top:5px}
+.m-alarm b{font-size:11.5px;display:block}
+.m-alarm p{font-size:11px;color:var(--text-3)}
+.m-alarm time{font-size:11px;color:var(--text-3);white-space:nowrap}
+.m-tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;
+  background:#fff;border-top:1px solid var(--line);padding:5px 6px calc(5px + env(safe-area-inset-bottom));
+}
+.m-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;color:var(--text-3);font-size:11px;font-weight:500;position:relative}
+.m-tabs button svg{width:18px;height:18px;stroke-width:1.7}
+.m-tabs button.on{color:var(--brand);font-weight:650}
+.m-tabs .m-badge{
+  position:absolute;top:1px;left:calc(50% + 3px);min-width:14px;height:14px;padding:0 3px;
+  border-radius:7px;background:var(--crit);color:#fff;font-size:11px;font-weight:700;
+  display:grid;place-items:center;border:1.5px solid #fff;
+}
+.m-tip{font-size:11px;color:var(--text-2);background:var(--surface-3);border-radius:7px;padding:7px 9px;line-height:1.5;margin-bottom:8px}
+.m-empty{text-align:center;color:var(--text-3);font-size:11.5px;padding:28px 0}
+
+/* 移动端账号卡 */
+.m-acc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.m-acc .top{display:flex;align-items:center;gap:10px}
+.m-acc .top .avatar{width:42px;height:42px;font-size:15px;border-radius:12px}
+.m-acc .nm{font-size:15px;font-weight:700;letter-spacing:-.2px;line-height:1.25}
+.m-acc .rl{font-size:11px;color:var(--text-3);margin-top:1px}
+.m-acc .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:11px}
+.m-acc .st{background:var(--surface-2);border-radius:7px;padding:7px 4px;text-align:center}
+.m-acc .st b{display:block;font-size:16px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.m-acc .st span{font-size:10px;color:var(--text-3)}
+
+/* 移动端底部动作面板 */
+.m-scrim{position:absolute;inset:0;z-index:30;background:rgba(11,18,32,.34);opacity:0;pointer-events:none;transition:opacity .2s}
+.m-scrim.on{opacity:1;pointer-events:auto}
+.m-sheet{
+  position:absolute;left:0;right:0;bottom:0;z-index:31;background:#fff;
+  border-radius:16px 16px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));
+  transform:translateY(102%);transition:transform .28s var(--ease);
+  box-shadow:0 -12px 30px -18px rgba(16,24,40,.45);
+}
+.m-sheet.on{transform:none}
+.m-sheet .grab{display:block;width:36px;height:4px;border-radius:2px;background:var(--line-3);margin:0 auto 10px}
+.m-sheet h3{font-size:14px;font-weight:700}
+.m-sheet p{font-size:11px;color:var(--text-3);margin:2px 0 10px}
+.m-sheet textarea{min-height:74px}
+.m-sheet-row{display:flex;gap:8px;margin-top:10px}
+.m-sheet-row .btn{flex:1;justify-content:center}
+
+body.phone-preview{overflow:hidden}
+body.phone-preview .app{display:none}
+body.phone-preview::before{content:'';position:fixed;inset:0;background:#0B1220;z-index:200}
+body.phone-preview .mobile-shell{
+  display:block;position:fixed;z-index:201;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:390px;height:844px;max-height:94vh;border-radius:32px;overflow:hidden;
+  border:8px solid #101828;box-shadow:0 40px 120px -20px rgba(0,0,0,.7);
+  background:#000;
+}
+body.phone-preview .mobile-shell .m-app{height:100%;border-radius:24px;overflow:hidden}
+body.phone-preview .m-tabs{position:absolute;left:0;right:0;bottom:0}
+.phone-hint{display:none;position:fixed;z-index:202;left:50%;bottom:18px;transform:translateX(-50%);color:#E6EDF7;background:#0B1220;padding:6px 12px;border-radius:999px;font-size:11px;box-shadow:var(--shadow-lg)}
+body.phone-preview .phone-hint{display:block}
+
+/* ---------- 拓扑（动态链路） ---------- */
+.topo-wrap{padding:8px 10px 12px;overflow-x:auto}
+.topo-wrap svg{width:100%;height:auto;display:block;min-width:860px}
+.topo-g{cursor:pointer}
+.topo-g .box{transition:stroke .16s,filter .16s}
+.topo-g:hover .box{stroke:var(--brand-line)}
+.topo-band-title{font-size:11px;font-weight:700;letter-spacing:2px}
+
+/* ---------- 甘特泳道 ---------- */
+.swim{padding:6px var(--pad) 12px}
+.swim-row{display:grid;grid-template-columns:56px minmax(0,1fr) 48px;gap:10px;align-items:center;margin-bottom:8px}
+.swim-row .nm{font-size:11px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.swim-track{position:relative;height:22px;background:var(--surface-2);border-radius:5px}
+.swim-track .grid{position:absolute;top:0;bottom:0;width:1px;background:var(--line-2)}
+.swim-bar{position:absolute;top:4px;bottom:4px;left:0;border-radius:4px}
+.swim-row .dv{font-size:11px;text-align:right;color:var(--text-2);font-variant-numeric:tabular-nums}
+.swim-axis{position:relative;height:16px;margin:0 58px 0 66px;font-size:11px;color:var(--text-3)}
+.swim-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.swim-axis span:first-child{transform:none}
+.swim-axis span:last-child{transform:translateX(-100%)}
+.swim-note{display:flex;gap:14px;font-size:11px;color:var(--text-3);margin-top:6px;padding-top:8px;border-top:1px solid var(--line-2)}
+.mini-bars{display:flex;align-items:flex-end;gap:8px;height:60px;margin-top:8px}
+.mini-bars .mb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.mini-bars .mb i{width:100%;max-width:26px;border-radius:3px 3px 0 0;background:var(--brand-line)}
+.mini-bars .mb.hi i{background:var(--brand)}
+.mini-bars .mb em{font-style:normal;font-size:11px;color:var(--text-3)}
+
+/* ---------- 分析页 ---------- */
+.scatter{position:relative;padding:2px 8px 8px}
+.scatter svg{width:100%;height:auto;display:block}
+.donut-wrap{display:flex;align-items:center;gap:18px;padding:10px var(--pad) 12px}
+.donut-wrap svg{width:158px;height:158px;flex:none}
+.donut-legend{flex:1;min-width:0}
+.donut-legend .row{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:11.5px;color:var(--text-2)}
+.donut-legend .row i{width:8px;height:8px;border-radius:2px;flex:none}
+.donut-legend .row b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--text)}
+.donut-legend .row span{color:var(--text-3);font-size:11px;min-width:38px;text-align:right}
+.heat{padding:4px var(--pad) 12px}
+.heat-scroll{overflow-x:auto}
+.heat-grid{display:grid;grid-template-columns:80px repeat(24,minmax(12px,1fr));gap:2px;min-width:600px;align-items:center}
+.heat-lbl{font-size:11px;color:var(--text-3);padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heat-hour{font-size:11px;color:var(--text-3);text-align:center;line-height:1.5}
+.heat-cell{height:22px;border-radius:2px;transition:transform .12s}
+.heat-cell:hover{transform:scale(1.12);outline:1px solid var(--line-3)}
+.heat-legend{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-3);margin-top:9px}
+.heat-legend i{width:24px;height:9px;border-radius:2px}
+.gbars{padding:4px var(--pad) 12px}
+.gb-row{display:grid;grid-template-columns:64px minmax(0,1fr) 56px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line-2)}
+.gb-row:first-child{border-top:0}
+.gb-track{position:relative;height:26px}
+.gb-track i{position:absolute;left:0;height:9px;border-radius:3px}
+.gb-track i.a{top:2px;background:var(--brand)}
+.gb-track i.b{top:15px;background:var(--crit)}
+.gb-val{font-size:11px;text-align:right;color:var(--text-3);font-variant-numeric:tabular-nums}
+.gb-val b{color:var(--text-2)}
+.gb-legend{display:flex;gap:14px;font-size:11px;color:var(--text-3);margin-top:8px}
+.gb-legend span{display:flex;align-items:center;gap:5px}
+.gb-legend i{width:9px;height:9px;border-radius:2px}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1420px){
+  .band-spark{display:none}
+}
+@media (max-width:1260px){
+  .grid-8-4{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+  .band{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .band-cell:nth-child(3){border-right:0}
+  .band-cell:nth-child(n+4){border-top:1px solid var(--line-2)}
+  .sli{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sli-cell:nth-child(3){border-right:0}
+  .sli-cell:nth-child(n+4){border-top:1px solid var(--line-2)}
+  .gw-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .search{width:190px}
+}
+@media (max-width:1100px){
+  .grid-8-4{grid-template-columns:1fr}
+  .mband{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mcell:nth-child(2){border-right:0}
+  .mcell:nth-child(n+3){border-top:1px solid var(--line-2)}
+  .grid-3{grid-template-columns:1fr}
+  .gw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:980px){
+  .sidebar{transform:translateX(-100%);transition:transform .24s var(--ease)}
+  .sidebar.open{transform:none;box-shadow:0 0 0 100vmax rgba(11,18,32,.3)}
+  .main{margin-left:0}
+  .hamburger{display:grid}
+  .table-scroll{max-height:none}
+}
+@media (max-width:900px){
+  .app{display:none}
+  .mobile-shell{display:block}
+  .phone-hint{display:none!important}
+}
+@media (max-width:560px){
+  .content{padding:10px 12px 30px}
+  .topbar{padding:0 12px}
+  .topbar-right .pill,.topbar-right .search,.topbar-right .seg{display:none}
+}
+
+/* ---------- 动效：仅交互反馈，无页面入场编排 ---------- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 3.2v3M12 17.8v3M3.2 12h3M17.8 12h3M5.8 5.8l2.1 2.1M16.1 16.1l2.1 2.1M18.2 5.8l-2.1 2.1M7.9 16.1l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Motor<em>Pulse</em></div>
+        <div class="brand-sub">大电机风险监测平台</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <div class="nav-group">监测</div>
+      <a class="nav-item active" data-page="overview"><i data-icon="grid"></i>监测总览</a>
+      <a class="nav-item" data-page="motors"><i data-icon="motor"></i>电机台账<span class="nav-count">100</span></a>
+      <a class="nav-item" data-page="analysis"><i data-icon="layers"></i>对比分析</a>
+      <a class="nav-item" data-page="alarms"><i data-icon="bell"></i>告警中心<span class="nav-badge">6</span></a>
+      <div class="nav-group">运维</div>
+      <a class="nav-item" data-page="collection"><i data-icon="activity"></i>采集健康</a>
+      <a class="nav-item" data-page="topology"><i data-icon="radio"></i>设备与链路</a>
+      <div class="nav-group">配置</div>
+      <a class="nav-item" data-page="policy"><i data-icon="sliders"></i>策略与阈值</a>
+    </nav>
+
+    <div class="nav-zone">
+      <div class="t">厂区 / 区域</div>
+      <div class="zone-row" data-zone="P1"><i style="background:#0B7285"></i>一期生产线<b>38</b></div>
+      <div class="zone-row" data-zone="P3"><i style="background:#1D4ED8"></i>三期生产线<b>34</b></div>
+      <div class="zone-row" data-zone="A1"><i style="background:#6D28D9"></i>一期辅机房<b>16</b></div>
+      <div class="zone-row" data-zone="A3"><i style="background:#B45309"></i>三期辅机房<b>12</b></div>
+    </div>
+
+    <div class="user-row">
+      <div class="avatar">张</div>
+      <div><b>张工 · 设备科</b><span>工程师 · 可闭环</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn hamburger" id="hamburger"><i data-icon="menu"></i></button>
+      <div class="page-title">
+        <h1 id="pageTitle">监测总览</h1>
+        <p id="pageSub">4 个区域 · 13 条产线 · 100 台电机 · 每 15 分钟采集</p>
+      </div>
+      <div class="topbar-right">
+        <div class="search">
+          <i data-icon="search"></i>
+          <input id="globalSearch" placeholder="搜索编号 / 名称 / 位置" />
+          <kbd>/</kbd>
+        </div>
+        <div class="seg" id="densitySeg" title="列表密度">
+          <button class="on" data-density="comfort">舒适</button>
+          <button data-density="compact">紧凑</button>
+        </div>
+        <div class="pill"><span class="dot live"></span>上轮 09:30 · 2 分 51 秒</div>
+        <button class="icon-btn" id="phoneBtn" title="手机端预览"><i data-icon="phone"></i></button>
+        <button class="icon-btn" id="bellBtn" title="告警"><i data-icon="bell"></i><span class="badge">6</span></button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ 总览 ============ -->
+      <section class="page active" id="page-overview">
+        <div class="card band" id="band"></div>
+
+        <div class="grid grid-8-4 eq">
+          <div class="stack fill">
+            <div class="card">
+              <div class="card-head">
+                <h2>区域与产线健康</h2>
+                <div class="right"><span class="tag">按区域 → 产线</span></div>
+                <span class="sub">点击行筛选台账</span>
+              </div>
+              <div class="health" id="health"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>异常优先队列</h2>
+                <div class="right"><a class="link-btn" data-page="alarms">全部告警 →</a></div>
+                <span class="sub">级别 → 持续时长 → 偏离度</span>
+              </div>
+              <div class="pri" id="priority"></div>
+              <div class="card-foot"><span>今日新增 <b>6</b></span><span>已闭环 <b>11</b></span><span style="margin-left:auto">平均响应 <b>38 min</b></span></div>
+            </div>
+          </div>
+
+          <div class="stack fill">
+            <div class="card">
+              <div class="card-head">
+                <h2>采集链路</h2>
+                <div class="right"><span class="badge ok">正常</span></div>
+              </div>
+              <div class="chain">
+                <div class="hop"><b>传感器</b><span>497/500</span></div>
+                <span class="ar">›</span>
+                <div class="hop"><b>LoRa</b><span>470 MHz</span></div>
+                <span class="ar">›</span>
+                <div class="hop"><b>网关</b><span>5/5</span></div>
+                <span class="ar">›</span>
+                <div class="hop"><b>平台</b><span>写入正常</span></div>
+              </div>
+              <div style="padding:0 var(--pad) 10px">
+                <div class="kv" style="border-top:1px solid var(--line-2)"><span class="k">下一周期</span><span class="v">09:45 · 12 分钟后</span></div>
+                <div class="kv"><span class="k">待补采</span><span class="v">7 个点位</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>告警分布</h2>
+                <div class="right"><span class="tag">按规则</span></div>
+              </div>
+              <div class="card-body" style="padding-top:6px" id="ruleDist"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>今日闭环</h2>
+                <div class="right"><span class="tag" id="loopCount">11 条</span></div>
+              </div>
+              <div class="card-body" style="padding-top:4px"><div class="loop" id="loopList"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="matrix-head">
+            <h2 style="font-size:12.5px;font-weight:650">100 台电机矩阵</h2>
+            <span class="sub" style="font-size:12px;color:var(--text-3)">按区域分组 · 组内异常置顶 · 点击查看单机</span>
+            <div class="right">
+              <div id="mxFilters" style="display:flex;gap:5px"></div>
+              <div class="legend">
+                <span><i style="background:var(--ok-soft);border:1px solid var(--ok-line)"></i>正常 92</span>
+                <span><i style="background:var(--warn-soft);border:1px solid var(--warn-line)"></i>预警 4</span>
+                <span><i style="background:var(--crit-soft);border:1px solid var(--crit-line)"></i>告警 2</span>
+                <span><i style="background:var(--off-soft);border:1px solid var(--off-line)"></i>离线 2</span>
+              </div>
+            </div>
+          </div>
+          <div class="matrix" id="matrix"></div>
+        </div>
+
+        <div class="card mt">
+            <div class="card-head">
+              <h2>全局趋势</h2>
+              <div class="right">
+                <div class="seg" id="ovMetricSeg">
+                  <button class="on" data-metric="temp">温度</button>
+                  <button data-metric="amp">电流</button>
+                  <button data-metric="vib">振动</button>
+                </div>
+                <div class="seg" id="ovRangeSeg">
+                  <button class="on" data-range="24h">24h</button>
+                  <button data-range="7d">7d</button>
+                  <button data-range="30d">30d</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart-legend" id="ovLegend" style="padding:6px var(--pad) 0"></div>
+            <div class="chart-wrap" id="ovChart"></div>
+        </div>
+      </section>
+
+      <!-- ============ 台账 ============ -->
+      <section class="page" id="page-motors">
+        <div class="toolbar">
+          <div id="zoneChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+          <span class="sep"></span>
+          <div id="lineChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+          <span class="sep"></span>
+          <div id="powerChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+          <span class="sep"></span>
+          <div id="statusChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+          <span class="sep"></span>
+          <div id="ownerChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head" style="padding-bottom:8px">
+            <h2>电机台账</h2>
+            <div class="right">
+              <span class="tag" id="motorCount">共 100 台</span>
+              <span class="tag">表头与前两列吸附</span>
+              <button class="btn btn-ghost btn-sm" id="exportBtn"><i data-icon="download"></i>导出</button>
+            </div>
+          </div>
+          <div class="table-scroll" id="motorScroll">
+            <table>
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="status" style="width:72px">状态</th>
+                  <th style="min-width:190px">电机</th>
+                  <th style="min-width:150px">区域 / 产线</th>
+                  <th style="width:64px">负责人</th>
+                  <th style="width:104px">功率类型</th>
+                  <th class="sortable r" data-sort="temp" style="width:86px">温度 ℃</th>
+                  <th style="min-width:150px">三相电流 A</th>
+                  <th class="r" style="width:82px">振动</th>
+                  <th class="sortable r" data-sort="load" style="width:74px">负载</th>
+                  <th style="width:66px">网关</th>
+                  <th style="width:80px">最后采集</th>
+                  <th style="width:64px"></th>
+                </tr>
+              </thead>
+              <tbody id="motorTbody"></tbody>
+            </table>
+          </div>
+          <div class="table-foot" id="motorFoot"></div>
+        </div>
+      </section>
+
+      <!-- ============ 单机详情 ============ -->
+      <section class="page" id="page-detail"></section>
+
+      <!-- ============ 对比分析 ============ -->
+      <section class="page" id="page-analysis">
+        <div class="grid grid-8-4 eq">
+          <div class="card">
+            <div class="card-head">
+              <h2>温度 × 负载分布</h2>
+              <div class="right"><span class="tag">100 台</span></div>
+              <span class="sub">点色 = 状态 · 虚线为温度上限与 90% 负载</span>
+            </div>
+            <div class="scatter" id="scatter"></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column">
+            <div class="card-head"><h2>状态构成</h2><div class="right"><span class="tag">当前</span></div></div>
+            <div class="donut-wrap" id="donut" style="flex:1"></div>
+            <div style="padding:0 var(--pad) 12px">
+              <div class="kv"><span class="k">在线率</span><span class="v">98.0 %</span></div>
+              <div class="kv"><span class="k">异常占比</span><span class="v">6.0 %</span></div>
+              <div class="kv"><span class="k">较昨日</span><span class="v">异常 +2 台</span></div>
+              <div class="kv"><span class="k">连续正常运行</span><span class="v">19 天</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head">
+            <h2>24 小时 × 产线 平均温度</h2>
+            <div class="right"><span class="tag">℃</span></div>
+            <span class="sub">按小时聚合 · 颜色越深温度越高 · 悬停查看数值</span>
+          </div>
+          <div class="heat" id="heat"></div>
+        </div>
+
+        <div class="grid grid-2 mt eq">
+          <div class="card">
+            <div class="card-head"><h2>功率类型对比</h2><div class="right"><span class="tag">台数 / 异常</span></div></div>
+            <div class="gbars" id="gbars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>近 7 天告警趋势</h2><div class="right"><span class="tag">条 / 天</span></div></div>
+            <div class="card-body" id="weekChart"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 告警 ============ -->
+      <section class="page" id="page-alarms">
+        <div class="card band" id="alarmBand" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+
+        <div class="grid grid-8-4 eq">
+          <div class="stack fill">
+            <div class="card">
+              <div class="card-head">
+                <h2>告警列表</h2>
+                <div class="right"><button class="btn btn-ghost btn-sm"><i data-icon="download"></i>导出 CSV</button></div>
+                <span class="sub">点击行查看时间线与闭环</span>
+              </div>
+              <div class="toolbar" style="padding:8px var(--pad) 0;margin-bottom:8px">
+                <div id="alarmLevelChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+                <span class="sep"></span>
+                <div id="alarmStatusChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+              </div>
+              <div class="table-scroll" style="max-height:310px;min-height:0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:62px">级别</th>
+                      <th style="min-width:160px">电机</th>
+                      <th style="width:118px">规则</th>
+                      <th style="min-width:124px">触发值 / 阈值</th>
+                      <th style="width:82px">持续</th>
+                      <th style="width:66px">通知</th>
+                      <th style="width:60px">负责人</th>
+                      <th style="width:70px">状态</th>
+                    </tr>
+                  </thead>
+                  <tbody id="alarmTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>最近闭环</h2>
+                <div class="right"><span class="tag">近 24 小时</span></div>
+                <span class="sub">按闭环时间倒序</span>
+              </div>
+              <div class="table-scroll" style="max-height:none;min-height:0">
+                <table>
+                  <thead><tr><th style="width:76px">闭环</th><th style="min-width:150px">电机</th><th style="width:110px">规则</th><th style="min-width:170px">处理措施</th><th style="width:60px">处理人</th><th style="width:66px">耗时</th></tr></thead>
+                  <tbody id="closedTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack fill">
+            <div class="card">
+              <div class="card-head"><h2>规则分布</h2><div class="right"><span class="tag">近 7 天</span></div></div>
+              <div class="card-body" style="padding-top:6px" id="alarmRules"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>近 7 天告警量</h2><div class="right"><span class="tag">条 / 天</span></div></div>
+              <div class="card-body" style="padding-top:4px" id="alarmWeek"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>通知与响应</h2></div>
+              <div class="card-body" style="padding-top:6px" id="alarmNotify"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 采集健康 ============ -->
+      <section class="page" id="page-collection">
+        <div class="card sli" id="sli"></div>
+
+        <div class="card" style="margin-bottom:var(--gap)">
+          <div class="card-head">
+            <h2>网关状态</h2>
+            <div class="right"><span class="badge ok">5 台在线</span></div>
+            <span class="sub">每网关 20 台 / 100 点位 · 独立 worker 并行</span>
+          </div>
+          <div class="gw-grid" id="gwGrid"></div>
+        </div>
+
+        <div class="grid grid-8-4">
+          <div class="card">
+            <div class="card-head">
+              <h2>周期耗时甘特</h2>
+              <div class="right"><span class="tag">最近 8 个周期</span></div>
+              <span class="sub">预算 9 分钟 · 灰底为余量</span>
+            </div>
+            <div class="gantt" id="gantt"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>丢包与补采</h2>
+              <div class="right"><span class="tag">待补 7</span></div>
+              <span class="sub">1 / 3 / 9 分钟退避</span>
+            </div>
+            <div class="table-scroll" style="max-height:286px;min-height:0">
+              <table>
+                <thead><tr><th style="min-width:104px">点位</th><th>首次失败原因</th><th style="width:46px">重试</th><th style="width:64px">状态</th></tr></thead>
+                <tbody id="lossTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head">
+            <h2>点位健康 · 成功率最低 8 个</h2>
+            <span class="sub">错误分布：超时 / CRC / 从站无响应</span>
+          </div>
+          <div class="table-scroll" style="max-height:340px;min-height:0">
+            <table>
+              <thead><tr><th style="min-width:104px">点位</th><th style="min-width:150px">所属电机</th><th style="width:66px">网关</th><th style="width:84px">信号 dBm</th><th style="width:78px">成功率</th><th style="min-width:130px">主要错误</th><th style="width:76px">最后成功</th></tr></thead>
+              <tbody id="pointTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 设备与链路 ============ -->
+      <section class="page" id="page-topology">
+        <div class="card" style="margin-bottom:var(--gap)">
+          <div class="card-head">
+            <h2>链路拓扑</h2>
+            <div class="right"><span class="badge ok"><span class="dot ok"></span>全链路正常</span></div>
+          </div>
+          <div class="topo-wrap" id="topo"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:var(--gap)">
+          <div class="card-head"><h2>网关清单</h2><div class="right"><button class="btn btn-ghost btn-sm">新增网关</button></div></div>
+          <div class="table-scroll" style="max-height:300px;min-height:0">
+            <table class="tbl-fixed">
+              <thead><tr><th style="width:150px">网关</th><th style="width:230px">地址</th><th style="width:90px">固件</th><th style="width:110px">承载点位</th><th style="width:120px">最后心跳</th><th style="width:120px">信号中位</th><th style="width:90px">状态</th><th style="width:90px"></th></tr></thead>
+              <tbody id="gwTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>点位配置</h2><span class="sub">从站 / 寄存器 / 倍率 · 修改后下一周期生效</span></div>
+          <div class="table-scroll" style="max-height:320px;min-height:0">
+            <table>
+              <thead><tr><th style="min-width:120px">点位</th><th style="min-width:150px">电机</th><th style="width:70px">类型</th><th style="width:66px">网关</th><th style="width:56px">从站</th><th style="width:70px">寄存器</th><th style="width:56px">倍率</th><th style="width:78px">最后读取</th><th style="width:64px">状态</th></tr></thead>
+              <tbody id="pointCfgTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 策略 ============ -->
+      <section class="page" id="page-policy">
+        <div class="card" style="margin-bottom:var(--gap)">
+          <div class="card-head">
+            <h2>阈值模板</h2>
+            <div class="right"><button class="btn btn-primary btn-sm">新建模板</button></div>
+            <span class="sub">按区域/产线继承，单机可覆盖 · 变更需预览影响台数</span>
+          </div>
+          <div class="table-scroll" style="max-height:none;min-height:0">
+            <table>
+              <thead><tr><th style="min-width:150px">模板</th><th style="width:60px">适用</th><th style="width:82px">温度上限</th><th style="width:104px">电流基准</th><th style="width:78px">过载偏离</th><th style="width:90px">三相不平衡</th><th style="width:92px">振动阈值</th><th style="width:74px">确认次数</th><th style="width:72px">继承</th></tr></thead>
+              <tbody id="policyTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h2>采集设置</h2><span class="sub">修改后自动重排调度</span></div>
+            <div class="card-body" style="padding-top:6px" id="samplingSettings"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>通知与升级</h2><span class="sub">飞书应用机器人 · 卡片回传闭环</span></div>
+            <div class="card-body" style="padding-top:6px" id="notifySettings"></div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-head">
+            <h2>策略变更记录</h2>
+            <div class="right"><span class="tag">近 30 天</span></div>
+            <span class="sub">变更需二次确认，记录影响台数与操作人</span>
+          </div>
+          <div class="table-scroll" style="max-height:none;min-height:0">
+            <table>
+              <thead><tr><th style="width:130px">时间</th><th style="min-width:150px">模板</th><th style="min-width:180px">变更内容</th><th style="width:80px">影响台数</th><th style="width:80px">操作人</th><th style="width:80px">审批</th></tr></thead>
+              <tbody id="policyLogTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ==================== 移动端 ==================== -->
+<div class="mobile-shell" id="mobileShell">
+  <div class="m-app">
+    <header class="m-header" id="mHeader"></header>
+    <main class="m-body">
+      <section class="m-screen active" id="m-list"></section>
+      <section class="m-screen" id="m-detail"></section>
+      <section class="m-screen" id="m-alarms"></section>
+      <section class="m-screen" id="m-me"></section>
+    </main>
+    <nav class="m-tabs">
+      <button class="on" data-m="list"><i data-icon="motor"></i>电机</button>
+      <button data-m="alarms"><i data-icon="bell"></i>告警<span class="m-badge">6</span></button>
+      <button data-m="me"><i data-icon="user"></i>我的</button>
+    </nav>
+
+    <div class="m-scrim" id="mScrim"></div>
+    <div class="m-sheet" id="mSheet">
+      <span class="grab"></span>
+      <h3 id="mSheetTitle">闭环告警</h3>
+      <p id="mSheetSub"></p>
+      <textarea class="input" id="mSheetText" placeholder="填写现场检查情况与处理措施"></textarea>
+      <div class="m-sheet-row">
+        <button class="btn btn-ghost" data-sheet="cancel">取消</button>
+        <button class="btn btn-primary" data-sheet="ok">确认闭环</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="phone-hint">390 × 844 · 查看 + 闭环 · 再次点击手机图标返回桌面</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div><h2 id="drawerTitle">详情</h2><p id="drawerSub"></p></div>
+    <button class="icon-btn" id="drawerClose" style="margin-left:auto"><i data-icon="close"></i></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ---------- 图标 ---------- */
+const ICONS = {
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+  motor:'<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3"/><path d="M12 3.8v2M12 18.2v2M3.8 12h2M18.2 12h2M6.2 6.2l1.4 1.4M16.4 16.4l1.4 1.4M17.8 6.2l-1.4 1.4M7.6 16.4l-1.4 1.4"/>',
+  bell:'<path d="M18 8.5a6 6 0 1 0-12 0c0 6.5-2.5 8.5-2.5 8.5h17S18 15 18 8.5"/><path d="M13.7 20.5a2 2 0 0 1-3.4 0"/>',
+  activity:'<path d="M22 12h-4l-3 8L9 4l-3 8H2"/>',
+  radio:'<path d="M5 19a9.5 9.5 0 0 1 0-14M19 5a9.5 9.5 0 0 1 0 14"/><path d="M8 16a5.5 5.5 0 0 1 0-8M16 8a5.5 5.5 0 0 1 0 8"/><circle cx="12" cy="12" r="1.8"/>',
+  sliders:'<path d="M4 20v-6M4 10V4M12 20v-9M12 7V4M20 20v-4M20 12V4"/><path d="M1.5 14h5M9.5 7h5M17.5 16h5"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.8 18.4h2.4"/>',
+  user:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+  alert:'<path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9.2v4M12 16.8h.01"/>',
+  check:'<path d="m20 6.5-11 11-5-5"/>',
+  clock:'<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2v5l3 2"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  refresh:'<path d="M20.5 12a8.5 8.5 0 1 1-2.9-6.4"/><path d="M20.5 3.5V9H15"/>',
+  download:'<path d="M12 3.5v11M7.5 10 12 14.5 16.5 10M4 20h16"/>',
+  close:'<path d="M18 6 6 18M6 6l12 12"/>',
+  menu:'<path d="M3.5 6h17M3.5 12h17M3.5 18h17"/>',
+  gauge:'<path d="M21 12a9 9 0 1 0-18 0"/><path d="m12 12 4.2-4.2"/><circle cx="12" cy="12" r="1.6"/>',
+  layers:'<path d="m12 2.8 9 5-9 5-9-5 9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+  wifi:'<path d="M2.5 8.5a15 15 0 0 1 19 0M5.5 12a10.5 10.5 0 0 1 13 0M8.5 15.4a6 6 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2"/>',
+  bolt:'<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/>',
+  star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/>'
+};
+function injectIcons(root){
+  (root||document).querySelectorAll('[data-icon]').forEach(el=>{
+    const k=el.getAttribute('data-icon');
+    if(!ICONS[k]||el.dataset.done) return;
+    el.dataset.done='1';
+    el.outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>';
+  });
+}
+
+/* ---------- 工具 ---------- */
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const pad2=n=>String(n).padStart(2,'0');
+const round=(v,n)=>Math.round(v*Math.pow(10,n))/Math.pow(10,n);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+const rnd=mulberry32(20261209);
+const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 组织与分类：4 区域 / 13 条产线 / 100 台 ---------- */
+const ZONES=[
+  {code:'P1', name:'一期生产线', short:'一期产线', color:'#0B7285', count:38, owner:'zhang', lines:[
+    {code:'L11',name:'生料制备',items:['生料磨主电机','循环风机','选粉机','喂料皮带','磨尾提升机']},
+    {code:'L12',name:'窑烧成',items:['窑尾排风机','高温风机','篦冷机风机','窑主传动','入窑提升机']},
+    {code:'L13',name:'水泥粉磨',items:['水泥磨主电机','辊压机','磨尾排风机','出磨提升机']},
+    {code:'L14',name:'熟料输送',items:['熟料链斗机','熟料库顶风机','卸料除尘风机']}
+  ]},
+  {code:'P3', name:'三期生产线', short:'三期产线', color:'#1D4ED8', count:34, owner:'li', lines:[
+    {code:'L31',name:'生料制备',items:['生料磨主电机','循环风机','选粉机','配料皮带']},
+    {code:'L32',name:'烧成系统',items:['窑尾排风机','高温风机','篦冷机风机','窑主传动']},
+    {code:'L33',name:'水泥粉磨',items:['水泥磨主电机','辊压机','磨尾排风机','出磨提升机']},
+    {code:'L34',name:'包装发运',items:['包装机','装车机','入库提升机']}
+  ]},
+  {code:'A1', name:'一期辅机房', short:'一期辅机', color:'#6D28D9', count:16, owner:'wang', lines:[
+    {code:'AU11',name:'空压站',items:['离心空压机','螺杆空压机','冷干机','储气罐风机']},
+    {code:'AU12',name:'循环水',items:['循环水泵','冷却塔风机','加药泵']},
+    {code:'AU13',name:'通风空调',items:['机房空调机组','排烟风机','轴流风机']}
+  ]},
+  {code:'A3', name:'三期辅机房', short:'三期辅机', color:'#B45309', count:12, owner:'chen', lines:[
+    {code:'AU31',name:'空压站',items:['螺杆空压机','冷干机','储气罐风机']},
+    {code:'AU32',name:'循环水',items:['循环水泵','冷却塔风机','加药泵']}
+  ]}
+];
+/* 负责人：桌面端（管理端）可见全部，移动端按登录账号只看名下设备 */
+const OWNERS=[
+  {id:'zhang',name:'张伟', short:'张工', emp:'SB-1024', role:'设备工程师', title:'高级工程师', dept:'设备科',
+   phone:'138****2361', zoneNames:['一期生产线'], login:'今天 08:02 · 厂内网'},
+  {id:'li',   name:'李强', short:'李工', emp:'SB-1031', role:'设备工程师', title:'工程师',     dept:'设备科',
+   phone:'139****7045', zoneNames:['三期生产线'], login:'今天 07:45 · 厂内网'},
+  {id:'wang', name:'王芳', short:'王工', emp:'SB-1042', role:'设备工程师', title:'工程师',     dept:'设备科',
+   phone:'137****5128', zoneNames:['一期辅机房'], login:'昨天 21:36 · VPN'},
+  {id:'chen', name:'陈明', short:'陈工', emp:'SB-1055', role:'设备工程师', title:'助理工程师', dept:'设备科',
+   phone:'135****8863', zoneNames:['三期辅机房'], login:'今天 08:15 · 厂内网'}
+];
+const ownerMap=Object.fromEntries(OWNERS.map(o=>[o.id,o]));
+const POWER={
+  H:{code:'H',name:'大功率',range:'≥ 800 kW',color:'#B32248'},
+  M:{code:'M',name:'中功率',range:'200–800 kW',color:'#A85A05'},
+  L:{code:'L',name:'小功率',range:'< 200 kW',color:'#0F7B52'}
+};
+const POWER_ORDER=['H','M','L'];
+const STATUS_META={
+  ok:{label:'正常',badge:'ok'}, warn:{label:'预警',badge:'warn'},
+  crit:{label:'告警',badge:'crit'}, off:{label:'离线',badge:'off'}
+};
+const STATUS_ORDER={crit:0,warn:1,off:2,ok:3};
+const LIMITS={temp:85,vib:4.5,imb:10};
+
+/* 功率分类队列：24 大 / 46 中 / 30 小，确定性打散 */
+const classQueue=(()=>{
+  const arr=[];
+  for(let i=0;i<24;i++) arr.push('H');
+  for(let i=0;i<46;i++) arr.push('M');
+  for(let i=0;i<30;i++) arr.push('L');
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+  return arr;
+})();
+const VOLT={H:6000,M:690,L:380};
+
+const OVERRIDE={
+  'M-013':{temp:91.2,status:'crit'},
+  'M-047':{vib:6.1,status:'crit'},
+  'M-008':{imb:11.4,temp:78.6,status:'warn'},
+  'M-026':{temp:82.6,status:'warn'},
+  'M-063':{temp:83.4,status:'warn'},
+  'M-081':{vib:4.82,status:'warn'},
+  'M-092':{status:'off'},
+  'M-099':{status:'off'}
+};
+
+/* ---------- 生成电机 ---------- */
+const motors=[];
+let mi=1;
+ZONES.forEach((z,zi)=>{
+  const perLine=Math.ceil(z.count/z.lines.length);
+  const mine=[];
+  z.lines.forEach((line)=>{
+    for(let k=0;k<perLine && mine.length<z.count;k++){
+      mine.push({zone:z,line,k});
+    }
+  });
+  mine.forEach(({zone,line,k})=>{
+    const code='M-'+String(mi).padStart(3,'0');
+    const baseName=line.items[k%line.items.length];
+    const suffix=k>=line.items.length?' '+(Math.floor(k/line.items.length)+1)+'#':'';
+    const pcls=(()=>{ let c=classQueue[(mi-1)%classQueue.length]; if((z.code==='A1'||z.code==='A3')&&c==='H') c='M'; return c; })();
+    const kw=pcls==='H'?Math.round((900+rnd()*1700)/10)*10
+            :pcls==='M'?Math.round((250+rnd()*500)/10)*10
+            :Math.round((45+rnd()*140)/5)*5;
+    const rated=Math.round(kw*1000/(1.732*VOLT[pcls]*0.88*0.94));
+    const load=round(50+rnd()*36,1);
+    let temp=round(50+rnd()*26,1);
+    let vib=round(1.2+rnd()*2.6,2);
+    let imb=round(0.7+rnd()*5.2,1);
+    let status='ok';
+    const avg=round(rated*load/100,1);
+    let ia=round(avg*(1+imb/220),1), ib=round(avg*(1-imb/400),1), ic=round(avg*(1-imb/300),1);
+    const ov=OVERRIDE[code];
+    if(ov){
+      if(ov.temp!==undefined) temp=ov.temp;
+      if(ov.vib!==undefined) vib=ov.vib;
+      if(ov.imb!==undefined){ imb=ov.imb; ia=round(avg*(1+imb/220),1); }
+      status=ov.status||status;
+    }
+    if(temp>85||vib>5.2||imb>12) status='crit';
+    else if(status!=='off'&&(temp>79||vib>4.5||imb>10)) status='warn';
+    const trend=[]; let t=temp-3.2;
+    for(let h=0;h<24;h++){ t+=(rnd()-0.44)*1.5+(temp-t)*0.16; trend.push(round(Math.max(28,t),1)); }
+    trend[23]=temp;
+    const loadTrend=[]; let lv=load-6;
+    for(let h=0;h<24;h++){ lv+=(rnd()-0.5)*2.4+(load-lv)*0.2; loadTrend.push(round(Math.min(98,Math.max(18,lv)),1)); }
+    loadTrend[23]=load;
+
+    const ow=ownerMap[z.owner];
+    motors.push({
+      code, name:baseName+suffix,
+      zone:z.code, zoneName:z.name, zoneColor:z.color,
+      ownerId:ow.id, ownerName:ow.short,
+      line:line.code, lineName:line.name,
+      kw, power:pcls, powerName:POWER[pcls].name, volt:VOLT[pcls],
+      rated, load, temp, vib, imb, ia, ib, ic, avg,
+      status, gw:'GW-'+pad2(Math.min(5,Math.floor((mi-1)/20)+1)),
+      trend, loadTrend, signal:Math.round(-64-rnd()*16),
+      last:status==='off'?'08:45':'09:30',
+      quality:status==='off'?'error':(rnd()>0.97?'partial':'ok'),
+      state:status==='off'?'关机':(rnd()>0.9?'待机':'运行'),
+      vfd:pcls==='H'?'ABB ACS880 MV':(pcls==='M'?'ABB ACS880':'ABB ACS580'),
+      install:'2021-0'+(1+Math.floor(rnd()*8)),
+      maint:'2026-0'+(1+Math.floor(rnd()*9)),
+      loc:zone.name+' · '+line.name
+    });
+    mi++;
+  });
+});
+const motorMap=Object.fromEntries(motors.map(m=>[m.code,m]));
+const zoneMap=Object.fromEntries(ZONES.map(z=>[z.code,z]));
+const lineMap={}; ZONES.forEach(z=>z.lines.forEach(l=>lineMap[l.code]={...l,zone:z.code,zoneName:z.name,zoneShort:z.short,color:z.color}));
+
+/* ---------- 网关 ---------- */
+const gateways=[1,2,3,4,5].map(n=>({
+  code:'GW-'+pad2(n), host:'192.168.10.'+(10+n), fw:'v2.4.'+(1+n),
+  points:100, motors:20, online:true, signal:-68-n*2, failures:n===4?1:0,
+  duration:148+n*9+Math.round(rnd()*10), lastHeart:'09:44:'+pad2(10+n*3)
+}));
+
+/* ---------- 告警 ---------- */
+const alarms=[
+  {id:'A-2412',level:'crit',motor:'M-013',rule:'温度越限',value:'91.2 ℃',limit:'85 ℃',dur:'2h15m',notify:'已送达',owner:'张工',status:'处理中',time:'09:30'},
+  {id:'A-2411',level:'crit',motor:'M-047',rule:'振动超标',value:'6.10 mm/s',limit:'4.50',dur:'1h40m',notify:'已送达',owner:'李工',status:'待处理',time:'08:52'},
+  {id:'A-2409',level:'warn',motor:'M-008',rule:'三相不平衡',value:'11.4 %',limit:'10 %',dur:'5h02m',notify:'已送达',owner:'张工',status:'待处理',time:'07:18'},
+  {id:'A-2407',level:'warn',motor:'M-063',rule:'温度接近上限',value:'83.4 ℃',limit:'85 ℃',dur:'3h26m',notify:'已送达',owner:'王工',status:'处理中',time:'06:44'},
+  {id:'A-2405',level:'warn',motor:'M-026',rule:'温升速率偏高',value:'1.4 ℃/天',limit:'1.0',dur:'8h10m',notify:'已送达',owner:'李工',status:'待处理',time:'02:20'},
+  {id:'A-2402',level:'warn',motor:'M-081',rule:'振动上升',value:'4.82 mm/s',limit:'4.50',dur:'11h05m',notify:'已送达',owner:'王工',status:'待处理',time:'昨日 22:35'}
+];
+/* 告警负责人与电机台账保持一致（按区域归属） */
+alarms.forEach(a=>{ const m=motorMap[a.motor]; if(m){ a.owner=m.ownerName; a.ownerId=m.ownerId; } });
+
+/* ---------- 策略 / 补采 / 点位 ---------- */
+const policies=[
+  {name:'通用 · 低压电机',scope:'默认',temp:'85 ℃',cur:'额定 ×1.0',over:'+10%',imb:'10%',vib:'4.5 mm/s',conf:'3 次',count:52},
+  {name:'高压主传 · 磨机',scope:'P1',temp:'78 ℃',cur:'额定 ×1.0',over:'+8%',imb:'8%',vib:'4.0 mm/s',conf:'5 次',count:18},
+  {name:'窑尾 · 高温风机',scope:'P3',temp:'92 ℃',cur:'额定 ×1.05',over:'+12%',imb:'10%',vib:'5.5 mm/s',conf:'3 次',count:14},
+  {name:'水泥磨 · 辊压机',scope:'P1',temp:'80 ℃',cur:'额定 ×1.0',over:'+10%',imb:'9%',vib:'4.8 mm/s',conf:'4 次',count:12},
+  {name:'辅机房 · 风机水泵',scope:'A1 / A3',temp:'75 ℃',cur:'额定 ×1.0',over:'+10%',imb:'10%',vib:'3.8 mm/s',conf:'3 次',count:28}
+];
+const losses=[
+  {point:'T-M-017-01',motor:'M-017',reason:'读取超时 3s',retry:'1/3',status:'待补采'},
+  {point:'C-M-017-02',motor:'M-017',reason:'读取超时 3s',retry:'1/3',status:'待补采'},
+  {point:'V-M-033-01',motor:'M-033',reason:'CRC 校验失败',retry:'2/3',status:'待补采'},
+  {point:'T-M-058-01',motor:'M-058',reason:'从站无响应',retry:'3/3',status:'已失败'},
+  {point:'C-M-071-03',motor:'M-071',reason:'读取超时 3s',retry:'1/3',status:'待补采'},
+  {point:'V-M-088-01',motor:'M-088',reason:'CRC 校验失败',retry:'1/3',status:'待补采'},
+  {point:'T-M-096-01',motor:'M-096',reason:'信号弱 -96 dBm',retry:'2/3',status:'待补采'}
+];
+const pointHealth=[
+  {point:'T-M-096-01',motor:'M-096',gw:'GW-05',rssi:-96,rate:91.2,err:'超时 62%',last:'07:15'},
+  {point:'V-M-058-01',motor:'M-058',gw:'GW-03',rssi:-89,rate:93.8,err:'从站无响应 55%',last:'08:00'},
+  {point:'T-M-017-01',motor:'M-017',gw:'GW-01',rssi:-87,rate:95.1,err:'超时 48%',last:'09:15'},
+  {point:'C-M-071-03',motor:'M-071',gw:'GW-04',rssi:-85,rate:96.4,err:'超时 41%',last:'09:00'},
+  {point:'V-M-033-01',motor:'M-033',gw:'GW-02',rssi:-84,rate:97.0,err:'CRC 37%',last:'09:15'},
+  {point:'T-M-088-01',motor:'M-088',gw:'GW-05',rssi:-83,rate:97.6,err:'超时 30%',last:'09:30'},
+  {point:'C-M-044-02',motor:'M-044',gw:'GW-03',rssi:-81,rate:98.2,err:'CRC 22%',last:'09:30'},
+  {point:'T-M-052-01',motor:'M-052',gw:'GW-03',rssi:-80,rate:98.6,err:'超时 18%',last:'09:30'}
+];
+
+/* ---------- 全局趋势 ---------- */
+function genSeries(metric,range){
+  const conf={
+    temp:{base:63,amp:6,unit:'℃',color:'#C2410C',p10:54,p90:72},
+    amp:{base:186,amp:16,unit:'A',color:'#0E7490'},
+    vib:{base:2.4,amp:.5,unit:'mm/s',color:'#6D28D9'}
+  }[metric];
+  const n=range==='24h'?24:range==='7d'?28:30;
+  const labels=[];
+  for(let i=0;i<n;i++){
+    if(range==='24h') labels.push(pad2(i)+':00');
+    else if(range==='7d') labels.push('D'+(Math.floor(i/4)+1)+' '+pad2((i%4)*6)+':00');
+    else labels.push('11-'+pad2(i+1));
+  }
+  const data=[],low=[],high=[];
+  let v=conf.base;
+  for(let i=0;i<n;i++){
+    const wave=Math.sin(i/(range==='24h'?3.4:4.2))*conf.amp*.55;
+    v+=(rnd()-.49)*conf.amp*.22+(conf.base+wave-v)*.24;
+    data.push(round(v,metric==='vib'?2:1));
+    low.push(round(v*.9-conf.amp*.5,1));
+    high.push(round(v*1.1+conf.amp*.45,1));
+  }
+  return {labels,data,low,high,conf};
+}
+
+/* ---------- 状态 ---------- */
+const state={
+  page:'overview',
+  density:'comfort',
+  motorFilter:{zone:'all',line:'all',power:'all',status:'all',owner:'all',q:'',sort:'status'},
+  alarmFilter:{level:'all',status:'all'},
+  detailCode:'M-013',
+  ovMetric:'temp', ovRange:'24h',
+  detailMetric:'temp', detailRange:'24h',
+  mScreen:'list', mFilter:'all', mQuery:'', mZone:'all', matrixPower:'all', mAlarmFilter:'open',
+  mUser:'zhang'
+};
+/* ============================================================
+   图表
+   ============================================================ */
+function niceNum(range,r){
+  const exp=Math.floor(Math.log10(range||1));
+  const f=(range||1)/Math.pow(10,exp);
+  let nf;
+  if(r) nf=f<1.5?1:f<3?2:f<7?5:10;
+  else  nf=f<=1?1:f<=2?2:f<=5?5:10;
+  return nf*Math.pow(10,exp);
+}
+function niceTicks(min,max,count){
+  const step=niceNum(niceNum((max-min)||1,false)/(count-1),true);
+  const lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step;
+  const n=Math.round((hi-lo)/step), out=[];
+  for(let i=0;i<=n;i++) out.push(round(lo+i*step,4));
+  return out;
+}
+function smoothPath(pts){
+  if(!pts.length) return '';
+  if(pts.length===1) return 'M'+pts[0][0]+','+pts[0][1];
+  let d='M'+pts[0][0]+','+pts[0][1];
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2;
+    const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6];
+    const c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+    d+=' C'+c1[0].toFixed(1)+','+c1[1].toFixed(1)+' '+c2[0].toFixed(1)+','+c2[1].toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);
+  }
+  return d;
+}
+function sparkline(vals,color,w,h){
+  w=w||120; h=h||26;
+  if(!vals||vals.length<2) return '';
+  const min=Math.min.apply(null,vals), max=Math.max.apply(null,vals), r=(max-min)||1;
+  const pts=vals.map((v,i)=>[i*(w/(vals.length-1)), h-1-((v-min)/r)*(h-5)]);
+  return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" style="width:100%;height:100%">'
+    +'<path d="'+smoothPath(pts)+'" fill="none" stroke="'+color+'" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linecap="round" opacity=".85"/></svg>';
+}
+function drawChart(el,cfg){
+  if(!el) return;
+  const cw=cfg.width||el.clientWidth||1000;
+  const W=Math.max(320,Math.min(1400,Math.round(cw))), H=cfg.height||260, narrow=W<600;
+  const P={l:narrow?34:42,r:narrow?10:14,t:narrow?10:14,b:narrow?22:26};
+  const FS=narrow?11:12;
+  const labels=cfg.labels, series=cfg.series, n=labels.length;
+  let vals=[];
+  series.forEach(s=>vals=vals.concat(s.data));
+  if(cfg.band) vals=vals.concat(cfg.band.low,cfg.band.high);
+  if(cfg.threshold) vals.push(cfg.threshold.value);
+  let rawMin=Math.min.apply(null,vals), rawMax=Math.max.apply(null,vals);
+  const gap=(rawMax-rawMin)||1;
+  const ticks=niceTicks(rawMin-gap*.12, rawMax+gap*.12, narrow?4:5);
+  const min=ticks[0], max=ticks[ticks.length-1];
+  const plotW=W-P.l-P.r, plotH=H-P.t-P.b;
+  const X=i=>P.l+i*plotW/Math.max(1,n-1);
+  const Y=v=>P.t+(max-v)/(max-min)*plotH;
+  const grid=ticks.map(v=>{
+    const y=Y(v);
+    return '<line x1="'+P.l+'" y1="'+y.toFixed(1)+'" x2="'+(W-P.r)+'" y2="'+y.toFixed(1)+'" stroke="#EFF3F8" stroke-width="1"/>'
+      +'<text x="'+(P.l-7)+'" y="'+(y+3.4).toFixed(1)+'" text-anchor="end" font-size="'+FS+'" fill="#8A97A8">'
+      +(Math.abs(v)>=100?v.toFixed(0):(Math.abs(v)>=10?v.toFixed(1):v.toFixed(2)))+'</text>';
+  }).join('');
+  const step=Math.max(1,Math.ceil(n/(narrow?4:7)));
+  const xlab=labels.map((t,i)=>{
+    if(!(i%step===0||i===n-1)) return '';
+    const anchor=i===0?'start':(i===n-1?'end':'middle');
+    return '<text x="'+X(i).toFixed(1)+'" y="'+(H-7)+'" text-anchor="'+anchor+'" font-size="'+FS+'" fill="#8A97A8">'+t+'</text>';
+  }).join('');
+  let bandPath='';
+  if(cfg.band){
+    const up=cfg.band.high.map((v,i)=>[X(i),Y(v)]);
+    const down=cfg.band.low.map((v,i)=>[X(i),Y(v)]).reverse();
+    bandPath='<path d="'+smoothPath(up)+' L'+down.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')+' Z" fill="'+cfg.band.color+'" opacity="0.07"/>';
+  }
+  let paths='';
+  series.forEach((s,si)=>{
+    const pts=s.data.map((v,i)=>[X(i),Y(v)]);
+    const d=smoothPath(pts);
+    if(si===0&&cfg.area!==false){
+      paths+='<defs><linearGradient id="g'+cfg.uid+'" x1="0" y1="0" x2="0" y2="1">'
+        +'<stop offset="0%" stop-color="'+s.color+'" stop-opacity="0.14"/>'
+        +'<stop offset="100%" stop-color="'+s.color+'" stop-opacity="0"/></linearGradient></defs>'
+        +'<path d="'+d+' L'+X(n-1)+','+(H-P.b)+' L'+X(0)+','+(H-P.b)+' Z" fill="url(#g'+cfg.uid+')"/>';
+    }
+    paths+='<path class="draw-line" pathLength="1" d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  });
+  let thr='';
+  if(cfg.threshold){
+    const y=Y(cfg.threshold.value);
+    thr='<line x1="'+P.l+'" y1="'+y.toFixed(1)+'" x2="'+(W-P.r)+'" y2="'+y.toFixed(1)+'" stroke="#B32248" stroke-width="1.1" stroke-dasharray="5 4" opacity=".6"/>'
+      +'<text x="'+(W-P.r-2)+'" y="'+(y-5).toFixed(1)+'" text-anchor="end" font-size="'+FS+'" font-weight="600" fill="#B32248">'+cfg.threshold.label+'</text>';
+  }
+  const dots='<g class="hover-g" opacity="0">'
+    +'<line class="hover-line" x1="0" y1="'+P.t+'" x2="0" y2="'+(H-P.b)+'" stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 3"/>'
+    +series.map((s,i)=>'<circle class="hover-dot" data-i="'+i+'" r="3.5" fill="#fff" stroke="'+s.color+'" stroke-width="2"/>').join('')
+    +'</g>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" role="img">'
+    +grid+bandPath+thr+paths+xlab+dots+'</svg><div class="tipbox"></div>';
+  const svg=el.querySelector('svg'), tip=el.querySelector('.tipbox'), hg=el.querySelector('.hover-g');
+  const hline=el.querySelector('.hover-line'), hdots=Array.from(el.querySelectorAll('.hover-dot'));
+  el.onmousemove=ev=>{
+    const r=svg.getBoundingClientRect(); if(!r.width) return;
+    const vx=(ev.clientX-r.left)/r.width*W;
+    let idx=Math.round((vx-P.l)/(plotW/Math.max(1,n-1)));
+    idx=Math.max(0,Math.min(n-1,idx));
+    const x=X(idx);
+    hg.setAttribute('opacity','1');
+    hline.setAttribute('x1',x); hline.setAttribute('x2',x);
+    hdots.forEach((d,i)=>{
+      d.setAttribute('cx',x); d.setAttribute('cy',Y(series[i].data[idx]));
+      d.setAttribute('fill','#fff');
+    });
+    tip.innerHTML='<div class="h">'+labels[idx]+'</div>'+series.map(s=>
+      '<div class="r"><i style="background:'+s.color+'"></i>'+s.name+'<b>'+(s.data[idx]==null?'—':s.data[idx]+(cfg.unit||''))+'</b></div>').join('');
+    tip.classList.add('on');
+    const px=x/W*r.width;
+    tip.style.left=Math.max(4,Math.min(r.width-tip.offsetWidth-4,px-tip.offsetWidth/2))+'px';
+    tip.style.top='8px';
+  };
+  el.onmouseleave=()=>{ hg.setAttribute('opacity','0'); tip.classList.remove('on'); };
+}
+
+/* ============================================================
+   总览
+   ============================================================ */
+function renderBand(){
+  const total=motors.length;
+  const online=motors.filter(m=>m.status!=='off').length;
+  const crit=motors.filter(m=>m.status==='crit').length;
+  const warn=motors.filter(m=>m.status==='warn').length;
+  const avgT=round(motors.reduce((s,m)=>s+m.temp,0)/total,1);
+  const avgL=round(motors.reduce((s,m)=>s+m.load,0)/total,1);
+  const cells=[
+    {l:'在线电机',ic:'motor',v:online,dec:0,unit:'/ '+total,s:'离线 <b>2</b> · 采集正常'},
+    {l:'活跃告警',ic:'alert',v:crit+warn,dec:0,unit:'条',s:'严重 <b>'+crit+'</b> · 预警 '+warn,tone:crit?'crit':''},
+    {l:'平均温度',ic:'gauge',v:avgT,dec:1,unit:'℃',s:'较昨日 <b>+1.2 ℃</b>'},
+    {l:'平均负载',ic:'activity',v:avgL,dec:1,unit:'%',s:'按额定电流加权'},
+    {l:'采集成功率',ic:'wifi',v:99.4,dec:1,unit:'%',s:'待补采 <b>7</b> · 上轮 2\'51"'}
+  ];
+  $('#band').innerHTML=cells.map(c=>
+    '<div class="band-cell" '+(c.tone?'data-tone="'+c.tone+'"':'')+'>'
+    +'<div class="band-l"><i data-icon="'+c.ic+'"></i>'+c.l+'</div>'
+    +'<div class="band-v"><b class="num">'+(c.dec?c.v.toFixed(c.dec):c.v)+'</b><i>'+c.unit+'</i></div>'
+    +'<div class="band-s">'+c.s+'</div></div>'
+  ).join('');
+  injectIcons($('#band'));
+}
+
+function renderHealth(){
+  const html=[];
+  ZONES.forEach(z=>{
+    const zm=motors.filter(m=>m.zone===z.code);
+    const zc={ok:0,warn:0,crit:0,off:0};
+    zm.forEach(m=>zc[m.status]++);
+    const zt=round(zm.reduce((s,m)=>s+m.temp,0)/zm.length,1);
+    const zl=round(zm.reduce((s,m)=>s+m.load,0)/zm.length,1);
+    html.push('<div class="health-area">'
+      +'<div class="n"><i style="background:'+z.color+'"></i>'+z.name+'</div>'
+      +'<div class="m">'+zm.length+' 台 · '+(zc.crit+zc.warn)+' 异常</div>'
+      +'<div class="m">'+zt+' ℃ · 负载 '+zl+'%</div></div>');
+    z.lines.forEach(l=>{
+      const ms=motors.filter(m=>m.line===l.code);
+      if(!ms.length) return;
+      const c={ok:0,warn:0,crit:0,off:0};
+      ms.forEach(m=>c[m.status]++);
+      const t=round(ms.reduce((s,m)=>s+m.temp,0)/ms.length,1);
+      const ld=round(ms.reduce((s,m)=>s+m.load,0)/ms.length,1);
+      const seg=(k,col)=>c[k]?'<i style="width:'+(c[k]/ms.length*100)+'%;background:'+col+'"></i>':'';
+      html.push('<div class="health-line" data-zone="'+z.code+'" data-line="'+l.code+'">'
+        +'<div class="nm">'+l.name+'<span>'+ms.length+' 台</span></div>'
+        +'<div class="bar">'+seg('ok','#8FD4B6')+seg('warn','#EFC27E')+seg('crit','#E48FA5')+seg('off','#CBD5E1')+'</div>'
+        +'<div class="mv">'+t+' ℃ · <b>'+ld+'%</b></div>'
+        +'<div class="ab '+(c.crit?'c':'')+'">'+(c.crit+c.warn? (c.crit+c.warn)+' 台':'—')+'</div>'
+        +'</div>');
+    });
+  });
+  $('#health').innerHTML=html.join('');
+  $$('#health .health-line').forEach(el=>el.onclick=()=>{
+    state.motorFilter.zone=el.dataset.zone; state.motorFilter.line=el.dataset.line;
+    go('motors');
+  });
+}
+
+function renderPriority(){
+  const order={crit:0,warn:1};
+  const list=alarms.slice().sort((a,b)=>order[a.level]-order[b.level]).slice(0,5);
+  $('#priority').innerHTML=list.map(a=>{
+    const m=motorMap[a.motor];
+    return '<div class="pri-row" data-motor="'+a.motor+'">'
+      +'<div class="pri-ic '+a.level+'"><i data-icon="alert"></i></div>'
+      +'<div class="pri-main"><b>'+m.name+' · '+a.rule+'</b><p>'+a.motor+' · '+m.lineName+' · '+a.value+' / 上限 '+a.limit+' · '+a.status+'</p></div>'
+      +'<div class="pri-t">'+a.dur+'</div></div>';
+  }).join('');
+  injectIcons($('#priority'));
+  $$('#priority .pri-row').forEach(el=>el.onclick=()=>openMotor(el.dataset.motor));
+}
+
+const WEEK_RULES=[
+  {n:'温度越限',v:12},{n:'振动超标',v:9},{n:'三相不平衡',v:7},
+  {n:'温度接近上限',v:6},{n:'温升速率',v:4},{n:'振动上升',v:3}
+];
+function renderRuleDist(){
+  const max=Math.max.apply(null,WEEK_RULES.map(r=>r.v));
+  $('#ruleDist').innerHTML='<div class="dist">'+WEEK_RULES.map(r=>
+    '<div class="dist-row"><div class="n">'+r.n+'</div>'
+    +'<div class="bar"><i style="width:'+(r.v/max*100)+'%;background:var(--brand)"></i></div>'
+    +'<div class="v">'+r.v+' 次</div></div>'
+  ).join('')+'</div><div class="kv" style="margin-top:4px"><span class="k">近 7 天合计</span><span class="v">41 次 · 已闭环 35</span></div>';
+}
+
+function renderLoop(){
+  const items=[
+    ['M-047 振动超标','李工 · 更换轴承后复测 3.2 mm/s','09:12'],
+    ['M-052 温度越限','李工 · 清理冷却风道，回落至 74 ℃','08:46'],
+    ['M-071 采集丢包','系统 · 补采成功，补回 4 个点位','08:20']
+  ];
+  $('#loopList').innerHTML=items.map(it=>
+    '<div class="loop-item"><span class="ic"><i data-icon="check"></i></span>'
+    +'<div style="min-width:0"><b>'+it[0]+'</b><p>'+it[1]+'</p></div><time>'+it[2]+'</time></div>'
+  ).join('');
+  injectIcons($('#loopList'));
+}
+
+function renderMatrix(){
+  const pf=state.matrixPower;
+  $('#mxFilters').innerHTML=[{k:'all',t:'全部'},{k:'H',t:'大'},{k:'M',t:'中'},{k:'L',t:'小'}].map(c=>{
+    const n=c.k==='all'?motors.length:motors.filter(m=>m.power===c.k).length;
+    return '<button class="chip '+(pf===c.k?'on':'')+'" data-mx="'+c.k+'" title="'+(c.k==='all'?'全部功率':POWER[c.k].name)+'">'+c.t+'<span class="cnt">'+n+'</span></button>';
+  }).join('');
+  $$('#mxFilters .chip').forEach(b=>b.onclick=()=>{ state.matrixPower=b.dataset.mx; renderMatrix(); });
+
+  const html=[];
+  ZONES.forEach(z=>{
+    const ms=motors.filter(m=>m.zone===z.code&&(pf==='all'||m.power===pf)).sort((a,b)=>
+      STATUS_ORDER[a.status]-STATUS_ORDER[b.status]||a.code.localeCompare(b.code));
+    if(!ms.length) return;
+    const abn=ms.filter(m=>m.status==='crit'||m.status==='warn').length;
+    html.push('<div class="mx-area"><i style="background:'+z.color+'"></i><b>'+z.name+'</b>'
+      +'<span>'+ms.length+' 台 · '+(abn?abn+' 台异常':'全部正常')+'</span></div>');
+    ms.forEach(m=>{
+      html.push('<button class="tile '+m.status+'" data-motor="'+m.code+'" '
+        +'title="'+m.name+' · '+m.powerName+' '+m.kw+' kW · '+(m.status==='off'?'离线':m.temp+' ℃')+'">'
+        +'<span class="c">'+m.code.replace('M-','')+'</span>'
+        +'<span class="v">'+(m.status==='off'?'--':m.temp.toFixed(0)+'°')+'</span></button>');
+    });
+  });
+  $('#matrix').innerHTML=html.join('');
+  $$('#matrix .tile').forEach(el=>el.onclick=()=>openMotor(el.dataset.motor));
+}
+function renderOverviewChart(){
+  const s=genSeries(state.ovMetric,state.ovRange);
+  const labelMap={temp:'平均温度',amp:'平均电流',vib:'平均振动'};
+  $('#ovLegend').innerHTML='<span class="it"><i style="background:'+s.conf.color+'"></i>'+labelMap[state.ovMetric]+'</span>'
+    +'<span class="it" style="color:var(--text-3)"><i style="background:#E2E8F0"></i>同类 P10–P90</span>'
+    +(state.ovMetric==='temp'?'<span class="it" style="color:var(--crit)"><i style="background:var(--crit);height:2px"></i>上限 85 ℃</span>':'');
+  drawChart($('#ovChart'),{
+    uid:'ov', labels:s.labels, unit:' '+s.conf.unit, height:300,
+    band:{low:s.low,high:s.high,color:s.conf.color},
+    threshold:state.ovMetric==='temp'?{value:85,label:'上限 85 ℃'}:null,
+    series:[{name:labelMap[state.ovMetric],color:s.conf.color,data:s.data}]
+  });
+}
+/* ============================================================
+   台账
+   ============================================================ */
+function filteredMotors(){
+  const f=state.motorFilter;
+  let list=motors.filter(m=>{
+    if(f.zone!=='all'&&m.zone!==f.zone) return false;
+    if(f.line!=='all'&&m.line!==f.line) return false;
+    if(f.power!=='all'&&m.power!==f.power) return false;
+    if(f.status!=='all'&&m.status!==f.status) return false;
+    if(f.owner!=='all'&&m.ownerId!==f.owner) return false;
+    if(f.q){
+      const q=f.q.toLowerCase();
+      const ow=ownerMap[m.ownerId]||{};
+      if(!(m.code.toLowerCase().includes(q)||m.name.toLowerCase().includes(q)||m.loc.toLowerCase().includes(q)||m.powerName.includes(q)||m.ownerName.includes(q)||(ow.name||'').toLowerCase().includes(q))) return false;
+    }
+    return true;
+  });
+  if(f.sort==='status') list.sort((a,b)=>STATUS_ORDER[a.status]-STATUS_ORDER[b.status]||a.code.localeCompare(b.code));
+  if(f.sort==='temp') list.sort((a,b)=>b.temp-a.temp);
+  if(f.sort==='load') list.sort((a,b)=>b.load-a.load);
+  return list;
+}
+function renderChips(){
+  const f=state.motorFilter;
+  const zc={all:motors.length};
+  ZONES.forEach(z=>zc[z.code]=motors.filter(m=>m.zone===z.code).length);
+  $('#zoneChips').innerHTML=[{code:'all',name:'全部区域',short:'全部区域'}].concat(ZONES).map(z=>
+    '<button class="chip '+(f.zone===z.code?'on':'')+'" data-zone="'+z.code+'">'+(z.short||z.name)+'<span class="cnt">'+zc[z.code]+'</span></button>'
+  ).join('');
+
+  const lines=ZONES.filter(z=>f.zone==='all'||z.code===f.zone).flatMap(z=>z.lines.slice());
+  if(f.line!=='all'&&!lines.some(l=>l.code===f.line)) f.line='all';
+  $('#lineChips').innerHTML='<select class="sel" id="lineSel"><option value="all">全部产线</option>'
+    +lines.map(l=>{
+      const n=motors.filter(m=>m.line===l.code).length;
+      const zn=lineMap[l.code].zoneShort;
+      const label=(f.zone==='all'?zn+' · ':'')+l.name;
+      return '<option value="'+l.code+'" '+(f.line===l.code?'selected':'')+'>'+label+'（'+n+'）</option>';
+    }).join('')+'</select>';
+  const ls=$('#lineSel'); if(ls) ls.onchange=e=>{ f.line=e.target.value; renderChips(); renderMotorTable(); };
+
+  const pc={all:motors.length};
+  POWER_ORDER.forEach(k=>pc[k]=motors.filter(m=>m.power===k).length);
+  $('#powerChips').innerHTML=[{code:'all',name:'全部功率'}].concat(POWER_ORDER.map(k=>({code:k,name:POWER[k].name}))).map(p=>
+    '<button class="chip '+(f.power===p.code?'on':'')+'" data-power="'+p.code+'">'+p.name+'<span class="cnt">'+pc[p.code]+'</span></button>'
+  ).join('');
+
+  const sc={all:motors.length,ok:0,warn:0,crit:0,off:0};
+  motors.forEach(m=>sc[m.status]++);
+  $('#statusChips').innerHTML=[{k:'all',t:'全部'},{k:'crit',t:'告警'},{k:'warn',t:'预警'},{k:'ok',t:'正常'},{k:'off',t:'离线'}].map(s=>
+    '<button class="chip '+(f.status===s.k?'on':'')+'" data-status="'+s.k+'">'+s.t+'<span class="cnt">'+sc[s.k]+'</span></button>'
+  ).join('');
+
+  const oc={all:motors.length};
+  OWNERS.forEach(o=>oc[o.id]=motors.filter(m=>m.ownerId===o.id).length);
+  $('#ownerChips').innerHTML='<select class="sel" id="ownerSel"><option value="all">全部负责人（'+motors.length+'）</option>'
+    +OWNERS.map(o=>'<option value="'+o.id+'" '+(f.owner===o.id?'selected':'')+'>'+o.short+'（'+oc[o.id]+' 台 · '+o.zoneNames.join('、')+'）</option>').join('')+'</select>';
+  const osel=$('#ownerSel'); if(osel) osel.onchange=e=>{ f.owner=e.target.value; renderMotorTable(); };
+
+  $$('#zoneChips .chip').forEach(el=>el.onclick=()=>{ f.zone=el.dataset.zone; f.line='all'; renderChips(); renderMotorTable(); });
+  $$('#lineChips .chip').forEach(el=>el.onclick=()=>{ f.line=el.dataset.line; renderChips(); renderMotorTable(); });
+  $$('#powerChips .chip').forEach(el=>el.onclick=()=>{ f.power=el.dataset.power; renderChips(); renderMotorTable(); });
+  $$('#statusChips .chip').forEach(el=>el.onclick=()=>{ f.status=el.dataset.status; renderChips(); renderMotorTable(); });
+}
+
+function renderMotorTable(){
+  const list=filteredMotors();
+  $('#motorCount').textContent='共 '+list.length+' 台';
+  $('#motorTbody').innerHTML=list.map(m=>{
+    const st=STATUS_META[m.status];
+    const p=POWER[m.power];
+    const hot=m.temp>85?'bad':(m.temp>79?'hot':'');
+    return '<tr class="clickable" data-motor="'+m.code+'">'
+      +'<td class="sticky"><span class="badge '+st.badge+'">'+st.label+'</span></td>'
+      +'<td class="sticky" style="left:72px"><span class="name trunc">'+m.name+'</span><span class="sub">'+m.code+' · '+m.state+'</span></td>'
+      +'<td><span style="font-size:11.5px">'+m.zoneName+'</span><span class="sub">'+m.lineName+'</span></td>'
+      +'<td><span class="name" style="font-size:11.5px">'+m.ownerName+'</span><span class="sub">'+((ownerMap[m.ownerId]||{}).name||'—')+'</span></td>'
+      +'<td><span class="tag" style="border-color:transparent;background:'+p.color+'14;color:'+p.color+'">'+m.powerName+'</span><span class="sub">'+m.kw+' kW · '+m.volt+' V</span></td>'
+      +'<td class="r"><span class="mc '+hot+'">'+(m.status==='off'?'—':m.temp.toFixed(1))+'<small>℃</small></span></td>'
+      +'<td><span class="mc dim" style="font-size:11px">'+(m.status==='off'?'—':m.ia+' / '+m.ib+' / '+m.ic)+'</span></td>'
+      +'<td class="r"><span class="mc '+(m.vib>4.5?'bad':'')+'">'+(m.status==='off'?'—':m.vib.toFixed(2))+'</span></td>'
+      +'<td class="r"><span class="mc">'+(m.status==='off'?'—':m.load.toFixed(0))+'<small>%</small></span></td>'
+      +'<td><span class="tag">'+m.gw+'</span></td>'
+      +'<td><span style="font-size:11px;color:var(--text-3)" class="num">'+m.last+'</span></td>'
+      +'<td><button class="btn btn-ghost btn-sm">查看</button></td>'
+      +'</tr>';
+  }).join('')||'<tr><td colspan="12" style="text-align:center;color:var(--text-3)">当前筛选下没有电机</td></tr>';
+  $$('#motorTbody tr[data-motor]').forEach(tr=>tr.onclick=()=>openMotor(tr.dataset.motor));
+
+  const avgT=list.length?round(list.reduce((s,m)=>s+m.temp,0)/list.length,1):0;
+  const kw=list.reduce((s,m)=>s+m.kw,0);
+  const abn=list.filter(m=>m.status==='crit'||m.status==='warn').length;
+  $('#motorFoot').innerHTML='<span>显示 <b style="color:var(--text-2)">'+list.length+'</b> / 100 台 · 滚动查看全部</span>'
+    +'<span class="sp"></span>'
+    +'<span>装机总功率 <b style="color:var(--text-2)">'+Math.round(kw/1000)+' MW</b></span>'
+    +'<span>平均温度 <b style="color:var(--text-2)">'+avgT+' ℃</b></span>'
+    +'<span>异常 <b style="color:'+(abn?'var(--crit)':'var(--text-2)')+'">'+abn+' 台</b></span>';
+}
+
+/* ============================================================
+   单机详情
+   ============================================================ */
+function motorSeries(m,metric,range){
+  const n=range==='24h'?24:range==='7d'?28:30;
+  const base=metric==='temp'?m.temp:metric==='amp'?m.avg:m.vib;
+  const out=[]; let v=base*.94;
+  for(let i=0;i<n;i++){ v+=(rnd()-.48)*base*.035+(base-v)*.2; out.push(round(v,metric==='vib'?2:1)); }
+  out[n-1]=base;
+  const labels=[];
+  for(let i=0;i<n;i++){
+    if(range==='24h') labels.push(pad2(i)+':00');
+    else if(range==='7d') labels.push('D'+(Math.floor(i/4)+1)+' '+pad2((i%4)*6)+':00');
+    else labels.push('11-'+pad2(i+1));
+  }
+  return {labels,data:out};
+}
+function renderDetail(code){
+  const m=motorMap[code]||motors[0];
+  state.detailCode=m.code;
+  const st=STATUS_META[m.status];
+  const p=POWER[m.power];
+  const dist=m.state==='运行'?{run:78,standby:14,stop:8}:m.state==='待机'?{run:32,standby:56,stop:12}:{run:0,standby:0,stop:100};
+  const myAlarms=alarms.filter(a=>a.motor===m.code);
+  const hist=myAlarms.length?myAlarms:[
+    {level:'warn',rule:'温度接近上限',value:'82.1 ℃',status:'已闭环',owner:'张工',time:'11-28 14:20'},
+    {level:'info',rule:'采集丢包补采',value:'补采成功',status:'已恢复',owner:'系统',time:'11-21 09:41'}
+  ];
+  const siblings=motors.filter(x=>x.line===m.line&&x.code!==m.code).slice(0,5);
+
+  $('#page-detail').innerHTML=
+    '<div class="dhead">'
+    +'<div><h1>'+m.name+' <span class="badge '+st.badge+'">'+st.label+'</span></h1>'
+    +'<div class="meta">'
+    +'<span class="tag">'+m.code+'</span><span>·</span><span>'+m.zoneName+'</span><span>·</span><span>'+m.lineName+'</span>'
+    +'<span>·</span><span class="tag">负责人 '+m.ownerName+'</span>'
+    +'<span>·</span><span class="tag" style="border-color:transparent;background:'+p.color+'14;color:'+p.color+'">'+m.powerName+' '+m.kw+' kW</span>'
+    +'<span>· 当前 '+m.state+'</span><span>· 最后采集 '+m.last+'</span>'
+    +'</div></div>'
+    +'<div class="acts">'
+    +'<button class="btn btn-ghost btn-sm"><i data-icon="refresh"></i>召测</button>'
+    +'<button class="btn btn-ghost btn-sm"><i data-icon="download"></i>导出</button>'
+    +'<button class="btn btn-primary btn-sm"><i data-icon="star"></i>关注</button>'
+    +'</div></div>'
+
+    +'<div class="card mband">'
+    +'<div class="mcell"><div class="l"><i style="background:var(--m-temp)"></i>温度</div>'
+      +'<div class="v" style="'+(m.temp>85?'color:var(--crit)':'')+'">'+m.temp.toFixed(1)+'<small>℃</small></div>'
+      +'<div class="r">上限 '+LIMITS.temp+' ℃ · 连续 3 次确认</div><div class="spark">'+sparkline(m.trend,'#C2410C',140,22)+'</div></div>'
+    +'<div class="mcell"><div class="l"><i style="background:var(--m-amp)"></i>三相电流</div>'
+      +'<div class="v">'+m.avg.toFixed(1)+'<small>A</small></div>'
+      +'<div class="r">不平衡 '+m.imb+' % · 上限 10 %</div>'
+      +'<div class="bar3"><div class="b"><i style="width:'+Math.min(100,m.ia/m.rated*100)+'%"></i></div>'
+      +'<div class="b"><i style="width:'+Math.min(100,m.ib/m.rated*100)+'%"></i></div>'
+      +'<div class="b"><i style="width:'+Math.min(100,m.ic/m.rated*100)+'%"></i></div></div></div>'
+    +'<div class="mcell"><div class="l"><i style="background:var(--m-vib)"></i>振动总值</div>'
+      +'<div class="v" style="'+(m.vib>4.5?'color:var(--crit)':'')+'">'+m.vib.toFixed(2)+'<small>mm/s</small></div>'
+      +'<div class="r">X '+(m.vib*.34).toFixed(2)+' · Y '+(m.vib*.29).toFixed(2)+' · Z '+(m.vib*.9).toFixed(2)+'</div></div>'
+    +'<div class="mcell"><div class="l"><i style="background:var(--m-load)"></i>负载率</div>'
+      +'<div class="v">'+m.load.toFixed(0)+'<small>%</small></div>'
+      +'<div class="r">额定 '+m.rated+' A · '+m.volt+' V</div>'
+      +'<div class="spark">'+sparkline(m.loadTrend,'#1D4ED8',140,22)+'</div></div>'
+    +'</div>'
+
+    +'<div class="grid grid-8-4">'
+    +'<div class="stack">'
+      +'<div class="card">'
+      +'<div class="card-head"><h2>趋势</h2>'
+      +'<div class="right"><div class="seg" id="detailMetricSeg">'
+      +'<button class="'+(state.detailMetric==='temp'?'on':'')+'" data-dm="temp">温度</button>'
+      +'<button class="'+(state.detailMetric==='amp'?'on':'')+'" data-dm="amp">电流</button>'
+      +'<button class="'+(state.detailMetric==='vib'?'on':'')+'" data-dm="vib">振动</button>'
+      +'</div><div class="seg" id="detailRangeSeg">'
+      +'<button data-dr="24h" class="on">24h</button><button data-dr="7d">7d</button><button data-dr="30d">30d</button>'
+      +'</div></div><span class="sub">15 分钟采样 · 灰带为同类 P10–P90</span></div>'
+      +'<div class="chart-wrap" id="detailChart"></div></div>'
+
+      +'<div class="card"><div class="card-head"><h2>24 小时状态分布</h2><div class="right"><span class="tag">'+m.state+'</span></div></div>'
+      +'<div class="card-body" style="padding-top:8px">'
+      +'<div class="dist-bar"><i style="width:'+dist.run+'%;background:#8FD4B6"></i><i style="width:'+dist.standby+'%;background:#EFC27E"></i><i style="width:'+dist.stop+'%;background:#CBD5E1"></i></div>'
+      +'<div style="display:flex;gap:14px;font-size:10.5px;color:var(--text-3)"><span><b style="color:var(--text-2)">'+dist.run+'%</b> 工作</span><span><b style="color:var(--text-2)">'+dist.standby+'%</b> 待机</span><span><b style="color:var(--text-2)">'+dist.stop+'%</b> 关机</span>'
+      +'<span style="margin-left:auto">运行时长 19.2 h / 24 h</span></div>'
+      +'</div></div>'
+    +'</div>'
+
+    +'<div class="stack">'
+      +'<div class="card"><div class="card-head"><h2>资产信息</h2></div><div class="card-body" style="padding-top:6px">'
+      +kv('负责人',m.ownerName+' · '+((ownerMap[m.ownerId]||{}).phone||'—'))+kv('额定功率',m.kw+' kW')+kv('功率类型',m.powerName+' · '+m.volt+' V')+kv('额定电流',m.rated+' A')
+      +kv('变频器',m.vfd)+kv('安装日期',m.install)+kv('最近检修',m.maint)
+      +'</div></div>'
+      +'<div class="card"><div class="card-head"><h2>当前策略</h2><div class="right"><span class="tag">继承模板</span></div></div>'
+      +'<div class="card-body" style="padding-top:4px">'
+      +'<div class="rule-line"><span class="ic"><i data-icon="gauge"></i></span><div><b>温度上限 '+LIMITS.temp+' ℃</b><p>连续 3 次确认 · 当前第 '+(m.temp>85?'3':'1')+' 次</p></div></div>'
+      +'<div class="rule-line"><span class="ic"><i data-icon="activity"></i></span><div><b>电流基准 '+m.rated+' A</b><p>过载偏离 +10% · 连续 3 次</p></div></div>'
+      +'<div class="rule-line"><span class="ic"><i data-icon="layers"></i></span><div><b>三相不平衡 10 %</b><p>当前 '+m.imb+' %</p></div></div>'
+      +'<div class="rule-line"><span class="ic"><i data-icon="wifi"></i></span><div><b>振动阈值 '+LIMITS.vib+' mm/s</b><p>当前 '+m.vib.toFixed(2)+' mm/s</p></div></div>'
+      +'</div></div>'
+    +'</div>'
+    +'</div>'
+
+    +'<div class="grid grid-3 mt eq">'
+    +'<div class="card"><div class="card-head"><h2>告警记录</h2><div class="right"><a class="link-btn" data-page="alarms">全部 →</a></div></div>'
+      +'<div class="card-body" style="padding-top:4px">'+hist.slice(0,3).map(a=>
+        '<div class="mini-alarm"><span class="d" style="background:'+(a.level==='crit'?'var(--crit)':a.level==='warn'?'var(--warn)':'var(--brand)')+'"></span>'
+        +'<div><b>'+a.rule+' · '+a.value+'</b><p>'+a.status+' · '+(a.owner||'系统')+'</p></div><time>'+a.time+'</time></div>'
+      ).join('')
+      +'<div class="kv" style="margin-top:2px"><span class="k">近 30 天</span><span class="v">'+hist.length+' 条 · 平均响应 38 分钟</span></div>'
+      +'</div></div>'
+    +'<div class="card"><div class="card-head"><h2>同产线对比</h2><div class="right"><span class="tag">'+m.lineName+'</span></div></div>'
+      +'<div class="card-body" style="padding-top:4px">'
+      +siblings.map(x=>'<div class="kv"><span class="k" style="max-width:130px;overflow:hidden;text-overflow:ellipsis">'+x.name+'</span>'
+        +'<span class="v">'+x.temp.toFixed(1)+' ℃ · '+x.load.toFixed(0)+'% · <span style="color:'+(x.status==='ok'?'var(--ok)':x.status==='warn'?'var(--warn)':'var(--crit)')+'">'+STATUS_META[x.status].label+'</span></span></div>').join('')
+      +'</div></div>'
+    +'<div class="card"><div class="card-head"><h2>采集链路</h2><div class="right"><span class="badge ok">正常</span></div></div>'
+      +'<div class="card-body" style="padding-top:6px">'
+      +kv('网关',m.gw)+kv('信号强度',m.signal+' dBm')+kv('SNR','8.4 dB')
+      +kv('本轮质量',m.quality==='ok'?'完整':m.quality==='partial'?'部分缺失':'失败')
+      +kv('近 24h 成功率',m.status==='off'?'—':'99.6 %')
+      +'</div></div>'
+    +'</div>';
+
+  injectIcons($('#page-detail'));
+  drawDetailChart();
+  $$('#detailMetricSeg button').forEach(b=>b.onclick=()=>{ state.detailMetric=b.dataset.dm; $$('#detailMetricSeg button').forEach(x=>x.classList.toggle('on',x===b)); drawDetailChart(); });
+  $$('#detailRangeSeg button').forEach(b=>b.onclick=()=>{ state.detailRange=b.dataset.dr; $$('#detailRangeSeg button').forEach(x=>x.classList.toggle('on',x===b)); drawDetailChart(); });
+  $$('#page-detail [data-page]').forEach(el=>el.onclick=()=>go(el.dataset.page));
+}
+function kv(k,v){ return '<div class="kv"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; }
+function drawDetailChart(){
+  const m=motorMap[state.detailCode]||motors[0];
+  const metric=state.detailMetric, range=state.detailRange;
+  const s=motorSeries(m,metric,range);
+  const conf={temp:{name:'温度',unit:' ℃',color:'#C2410C',limit:{value:85,label:'上限 85 ℃'}},
+              amp:{name:'平均电流',unit:' A',color:'#0E7490',limit:null},
+              vib:{name:'振动总值',unit:' mm/s',color:'#6D28D9',limit:{value:4.5,label:'阈值 4.5'}}}[metric];
+  const b=s.data.map(v=>round(v*.94,2)), t=s.data.map(v=>round(v*1.06,2));
+  drawChart($('#detailChart'),{
+    uid:'detail', labels:s.labels, unit:conf.unit, height:330,
+    band:{low:b,high:t,color:conf.color}, threshold:conf.limit,
+    series:[{name:conf.name,color:conf.color,data:s.data}]
+  });
+}
+
+/* ============================================================
+   告警
+   ============================================================ */
+function renderAlarmBand(){
+  const cells=[
+    {l:'待处理',v:4,unit:'条',s:'其中严重 2 条',tone:'crit'},
+    {l:'处理中',v:2,unit:'条',s:'已认领 2 人'},
+    {l:'今日已闭环',v:11,unit:'条',s:'平均 38 分钟'},
+    {l:'通知送达率',v:100,unit:'%',s:'今日 14 / 14'}
+  ];
+  $('#alarmBand').innerHTML=cells.map(c=>
+    '<div class="band-cell" '+(c.tone?'data-tone="'+c.tone+'"':'')+'>'
+    +'<div class="band-l">'+c.l+'</div>'
+    +'<div class="band-v"><b class="num">'+c.v+'</b><i>'+c.unit+'</i></div>'
+    +'<div class="band-s">'+c.s+'</div></div>'
+  ).join('');
+}
+function renderAlarms(){
+  const f=state.alarmFilter;
+  const lv=[{k:'all',t:'全部级别',c:alarms.length},{k:'crit',t:'严重',c:alarms.filter(a=>a.level==='crit').length},{k:'warn',t:'预警',c:alarms.filter(a=>a.level==='warn').length}];
+  $('#alarmLevelChips').innerHTML=lv.map(i=>'<button class="chip '+(f.level===i.k?'on':'')+'" data-lv="'+i.k+'">'+i.t+'<span class="cnt">'+i.c+'</span></button>').join('');
+  const sv=[{k:'all',t:'全部状态'},{k:'待处理',t:'待处理'},{k:'处理中',t:'处理中'}];
+  $('#alarmStatusChips').innerHTML=sv.map(i=>'<button class="chip '+(f.status===i.k?'on':'')+'" data-st="'+i.k+'">'+i.t+'</button>').join('');
+  const list=alarms.filter(a=>(f.level==='all'||a.level===f.level)&&(f.status==='all'||a.status===f.status));
+  $('#alarmTbody').innerHTML=list.map(a=>{
+    const m=motorMap[a.motor];
+    return '<tr class="clickable" data-alarm="'+a.id+'">'
+      +'<td><span class="badge '+(a.level==='crit'?'crit':'warn')+'">'+(a.level==='crit'?'严重':'预警')+'</span></td>'
+      +'<td><span class="name">'+m.name+'</span><span class="sub">'+a.motor+' · '+m.lineName+' · '+m.gw+'</span></td>'
+      +'<td>'+a.rule+'</td>'
+      +'<td><span class="mc">'+a.value+'</span><span class="sub">阈值 '+a.limit+'</span></td>'
+      +'<td><span style="font-size:11px">'+a.dur+'</span></td>'
+      +'<td><span class="badge info">已送达</span></td>'
+      +'<td>'+a.owner+'</td>'
+      +'<td><span class="badge '+(a.status==='待处理'?'crit':'warn')+'">'+a.status+'</span></td>'
+      +'</tr>';
+  }).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--text-3)">当前筛选下没有告警</td></tr>';
+  $$('#alarmLevelChips .chip').forEach(b=>b.onclick=()=>{ f.level=b.dataset.lv; renderAlarms(); });
+  $$('#alarmStatusChips .chip').forEach(b=>b.onclick=()=>{ f.status=b.dataset.st; renderAlarms(); });
+  $$('#alarmTbody tr[data-alarm]').forEach(tr=>tr.onclick=()=>openAlarm(tr.dataset.alarm));
+
+  const max=Math.max.apply(null,WEEK_RULES.map(r=>r.v));
+  $('#alarmRules').innerHTML='<div class="dist">'+WEEK_RULES.map(r=>
+    '<div class="dist-row"><div class="n">'+r.n+'</div>'
+    +'<div class="bar"><i style="width:'+(r.v/max*100)+'%;background:var(--brand)"></i></div>'
+    +'<div class="v">'+r.v+'</div></div>').join('')+'</div>';
+
+  const week=[4,7,3,9,6,8,4];
+  const wmax=Math.max.apply(null,week);
+  $('#alarmWeek').innerHTML='<div class="week">'+week.map((v,i)=>
+    '<div class="col '+(v===wmax?'hi':'')+'"><i style="height:'+(v/wmax*100)+'%"></i><em>'+(i+1)+'</em></div>'
+  ).join('')+'</div><div class="kv" style="margin-top:2px"><span class="k">7 天合计</span><span class="v">41 条 · 日均 5.9</span></div>';
+
+  $('#alarmNotify').innerHTML=kv('飞书卡片','已送达 14 / 14')+kv('平均响应','38 分钟')
+    +kv('静默时段','22:30 – 06:30')+kv('严重告警穿透','是')
+    +'<div class="section-title" style="margin-top:12px">升级链</div>'
+    +kv('一级 · 值班工程师','张工 · 5 分钟响应')+kv('二级 · 设备科长','王科长 · 30 分钟')+kv('三级 · 生产副总','李总 · 2 小时');
+
+  const closed=[
+    {t:'09:12',m:'M-047',rule:'振动超标',act:'更换 6316 轴承，复测 3.2 mm/s',by:'李工',cost:'42 min'},
+    {t:'08:46',m:'M-052',rule:'温度越限',act:'清理冷却风道滤网，回落至 74 ℃',by:'李工',cost:'26 min'},
+    {t:'08:20',m:'M-071',rule:'采集丢包',act:'补采成功，补回 4 个点位',by:'系统',cost:'2 min'},
+    {t:'07:55',m:'M-019',rule:'三相不平衡',act:'紧固 C 相接线端子',by:'张工',cost:'51 min'},
+    {t:'06:30',m:'M-088',rule:'振动上升',act:'复测确认偶发，继续观察',by:'王工',cost:'18 min'}
+  ];
+  $('#closedTbody').innerHTML=closed.map(c=>{
+    const mm=motorMap[c.m];
+    return '<tr><td class="num" style="font-size:11px;color:var(--text-3)">'+c.t+'</td>'
+      +'<td><span class="name" style="font-size:11.5px">'+mm.name+'</span><span class="sub">'+c.m+' · '+mm.lineName+'</span></td>'
+      +'<td>'+c.rule+'</td><td><span class="trunc" style="max-width:260px;font-size:11px;color:var(--text-2)">'+c.act+'</span></td>'
+      +'<td>'+c.by+'</td><td><span class="tag">'+c.cost+'</span></td></tr>';
+  }).join('');
+}
+
+function openAlarm(id){
+  const a=alarms.find(x=>x.id===id); if(!a) return;
+  const m=motorMap[a.motor];
+  const steps=[
+    {t:'触发告警',d:a.time+' · '+a.rule+' '+a.value,hot:true},
+    {t:'5 分钟复采确认',d:'连续 3 次越限，排除偶发波动',done:true},
+    {t:'飞书通知',d:'送达「设备科值班群」· 卡片可回传',done:true},
+    a.status==='处理中'?{t:'开始处理',d:a.owner+' 已认领 · '+a.time,done:true}:{t:'待认领',d:'尚未指派负责人'},
+    {t:'闭环',d:'填写处理措施后闭环'}
+  ];
+  $('#drawerTitle').textContent=a.rule;
+  $('#drawerSub').textContent=m.name+' · '+a.motor+' · '+a.id;
+  $('#drawerBody').innerHTML=
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">'
+    +'<div class="box2"><div class="v" style="color:var(--crit)">'+a.value+'</div><div class="l">实测值</div></div>'
+    +'<div class="box2"><div class="v">'+a.limit+'</div><div class="l">阈值</div></div></div>'
+    +'<div class="section-title">处理时间线</div><div class="timeline">'
+    +steps.map(s=>'<div class="tl '+(s.hot?'hot':s.done?'done':'')+'"><b>'+s.t+'</b><p>'+s.d+'</p><time>'+((s.done||s.hot)?'已完成':'待处理')+'</time></div>').join('')
+    +'</div>'
+    +'<div class="section-title" style="margin-top:16px">闭环</div>'
+    +kv('负责人',a.owner)+kv('通知状态',a.notify)
+    +'<textarea class="input" placeholder="填写现场检查情况与处理措施" style="margin-top:8px;min-height:70px"></textarea>'
+    +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-primary" style="flex:1;justify-content:center">确认闭环</button><button class="btn btn-ghost">转派</button></div>';
+  openDrawer();
+}
+/* ============================================================
+   采集健康 / 链路 / 策略
+   ============================================================ */
+function renderGantt(colors){
+  const budget=540;
+  const rows=gateways.map((g,i)=>{
+    const dur=g.duration;
+    return '<div class="swim-row"><span class="nm">'+g.code+'</span>'
+      +'<div class="swim-track">'
+      +'<span class="grid" style="left:33.33%"></span><span class="grid" style="left:66.66%"></span>'
+      +'<span class="swim-bar" style="width:'+(dur/budget*100).toFixed(1)+'%;background:'+colors[i]+'" title="'+g.code+' · '+dur+' s"></span>'
+      +'</div><span class="dv">'+dur+' s</span></div>';
+  }).join('');
+  const hist=[201,212,224,190,217,208,199,210];
+  const hmax=Math.max.apply(null,hist);
+  const times=['07:45','08:00','08:15','08:30','08:45','09:00','09:15','09:30'];
+  $('#gantt').innerHTML='<div class="swim">'+rows
+    +'<div class="swim-axis">'
+    +'<span style="left:0">0</span><span style="left:33.33%">3</span><span style="left:66.66%">6</span><span style="left:100%">9 min 预算</span>'
+    +'</div>'
+    +'<div class="swim-note"><span>本轮 5 网关并行</span><span>最长 196 s</span><span>占预算 36%</span><span style="margin-left:auto">余量 344 s</span></div>'
+    +'<div class="mini-bars">'+hist.map((v,i)=>
+        '<div class="mb '+(v===hmax?'hi':'')+'" title="'+times[i]+' · '+v+' s"><i style="height:'+(v/hmax*100)+'%"></i><em>'+times[i]+'</em></div>'
+      ).join('')+'</div>'
+    +'<div class="swim-note" style="border-top:0;padding-top:0"><span style="margin-left:auto">最近 8 个周期总耗时 · 均值 208 s</span></div>'
+    +'</div>';
+}
+
+function renderTopoSVG(){
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bands=[
+    {x:8,w:250,t:'现场采集层',c:'#C2410C'},
+    {x:278,w:250,t:'无线传输层',c:'#6D28D9'},
+    {x:548,w:250,t:'后台平台层',c:'#1D4ED8'},
+    {x:818,w:334,t:'应用处理层',c:'#0F7B52'}
+  ];
+  const nodes=[
+    {x:24,y:56,w:218,h:76,icon:'gauge',c:'#C2410C',tint:'#FDF0E7',t:'传感器 500 点位',s:'温度 / 电流 / 振动'},
+    {x:24,y:166,w:218,h:76,icon:'activity',c:'#C2410C',tint:'#FDF0E7',t:'变频器 485 ×100',s:'三相电流 · 每周期 1 次'},
+    {x:294,y:56,w:218,h:76,icon:'radio',c:'#6D28D9',tint:'#F1EDFE',t:'LoRa 网关 ×5',s:'GW-01 … GW-05',dot:'#0F7B52'},
+    {x:294,y:166,w:218,h:76,icon:'wifi',c:'#6D28D9',tint:'#F1EDFE',t:'无线链路',s:'470 MHz · 1200 bps'},
+    {x:564,y:56,w:218,h:76,icon:'chip',c:'#1D4ED8',tint:'#EAF0FE',t:'采集服务',s:'5 worker 并行',dot:'#0F7B52'},
+    {x:564,y:166,w:218,h:76,icon:'layers',c:'#1D4ED8',tint:'#EAF0FE',t:'PostgreSQL',s:'分区 + 小时汇总',dot:'#0F7B52'},
+    {x:834,y:40,w:294,h:60,icon:'grid',c:'#0F7B52',tint:'#E6F6EE',t:'监测看板',s:'实时 + 历史回看',dot:'#0F7B52'},
+    {x:834,y:124,w:294,h:60,icon:'bell',c:'#B32248',tint:'#FDEBEF',t:'告警中心',s:'飞书卡片 · 闭环回写',dot:'#B32248'},
+    {x:834,y:208,w:294,h:60,icon:'user',c:'#0F7B52',tint:'#E6F6EE',t:'人工处理',s:'措施回写数据库',dot:'#0F7B52'}
+  ];
+  const edges=[
+    {d:'M242,94 L294,94',c:'#C2410C',flow:true},
+    {d:'M242,204 C272,204 268,112 294,112',c:'#C2410C'},
+    {d:'M512,94 L564,94',c:'#6D28D9',flow:true},
+    {d:'M403,132 L403,166',c:'#6D28D9',dash:true,label:'LoRa',lx:412,ly:154},
+    {d:'M673,132 L673,166',c:'#1D4ED8'},
+    {d:'M782,84 C812,84 806,70 834,70',c:'#1D4ED8',flow:true},
+    {d:'M782,106 C818,106 806,154 834,154',c:'#B32248',flow:true,label:'告警',lx:800,ly:126},
+    {d:'M981,184 L981,208',c:'#B32248'},
+    {d:'M834,238 C770,238 762,228 782,214',c:'#0F7B52',dash:true,label:'回写',lx:786,ly:252}
+  ];
+  let svg='<svg viewBox="0 0 1160 316" role="img" aria-label="采集到闭环的全链路拓扑">';
+  svg+='<defs><marker id="tarrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#9AA8BA"/></marker></defs>';
+  bands.forEach(b=>{
+    svg+='<rect x="'+b.x+'" y="10" width="'+b.w+'" height="292" rx="14" fill="'+b.c+'" opacity="0.035"/>';
+    svg+='<rect x="'+b.x+'" y="10" width="'+b.w+'" height="292" rx="14" fill="none" stroke="'+b.c+'" stroke-opacity="0.14"/>';
+    svg+='<text class="topo-band-title" x="'+(b.x+b.w/2)+'" y="30" text-anchor="middle" fill="'+b.c+'">'+b.t+'</text>';
+  });
+  edges.forEach(e=>{
+    svg+='<path d="'+e.d+'" fill="none" stroke="'+e.c+'" stroke-width="1.6" opacity=".55"'
+      +(e.dash?' stroke-dasharray="4 5"':'')+' marker-end="url(#tarrow)"/>';
+    if(e.label) svg+='<text x="'+e.lx+'" y="'+e.ly+'" font-size="11" fill="'+e.c+'" opacity=".9">'+e.label+'</text>';
+    if(e.flow && !reduce) svg+='<circle r="3.2" fill="'+e.c+'"><animateMotion dur="2.8s" repeatCount="indefinite" path="'+e.d+'"/></circle>';
+  });
+  nodes.forEach(n=>{
+    const cy=n.y+n.h/2, small=n.h<70;
+    svg+='<g class="topo-g">'
+      +'<rect class="box" x="'+n.x+'" y="'+n.y+'" width="'+n.w+'" height="'+n.h+'" rx="11" fill="#fff" stroke="#E2E8F0"/>'
+      +'<rect x="'+(n.x+12)+'" y="'+(cy-15)+'" width="30" height="30" rx="8" fill="'+n.tint+'"/>'
+      +'<g transform="translate('+(n.x+19)+','+(cy-9)+') scale(0.625)" fill="none" stroke="'+n.c+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n.icon]+'</g>'
+      +'<text x="'+(n.x+52)+'" y="'+(n.y+(small?26:31))+'" font-size="12.5" font-weight="700" fill="#0B1220">'+n.t+'</text>'
+      +'<text x="'+(n.x+52)+'" y="'+(n.y+(small?45:50))+'" font-size="11" fill="#667085">'+n.s+'</text>'
+      +(n.dot?'<circle cx="'+(n.x+n.w-14)+'" cy="'+(n.y+14)+'" r="4" fill="'+n.dot+'">'
+        +(reduce?'':'<animate attributeName="opacity" values="1;.35;1" dur="2.2s" repeatCount="indefinite"/>')+'</circle>':'')
+      +'</g>';
+  });
+  svg+='<text x="1158" y="308" text-anchor="end" font-size="11" fill="#667085">500 点位 / 周期 · 5 网关并行 · 上轮 2′51″</text>';
+  svg+='</svg>';
+  $('#topo').innerHTML=svg;
+}
+
+function renderCollection(){
+  const sli=[
+    {l:'周期完成率',v:'99.0',u:'%',t:'目标 ≥ 99%',c:'var(--ok)'},
+    {l:'点位成功率',v:'99.4',u:'%',t:'目标 ≥ 99.5%',c:'var(--warn)'},
+    {l:'数据新鲜度 p95',v:'16.2',u:'min',t:'目标 ≤ 17 min',c:'var(--ok)'},
+    {l:'补采恢复率',v:'96.8',u:'%',t:'目标 ≥ 95%',c:'var(--ok)'},
+    {l:'平均周期耗时',v:'2\'51"',u:'',t:'预算 9 min',c:'var(--ok)'}
+  ];
+  $('#sli').innerHTML=sli.map(s=>
+    '<div class="sli-cell"><div class="l">'+s.l+'</div><div class="v num">'+s.v+'<small>'+s.u+'</small></div>'
+    +'<div class="t" style="color:'+s.c+'">'+s.t+'</div></div>').join('');
+
+  const colors=['#0B7285','#C2410C','#1D4ED8','#6D28D9','#0F7B52'];
+  $('#gwGrid').innerHTML=gateways.map((g,i)=>{
+    const ok=g.points-g.failures;
+    return '<div class="gw">'
+      +'<div class="gw-top"><span class="dot ok"></span><b>'+g.code+'</b><span class="badge ok">在线</span></div>'
+      +'<div class="gw-line"><span>承载</span><b>'+g.motors+' 台 / '+g.points+' 点</b></div>'
+      +'<div class="gw-line"><span>本轮成功</span><b>'+ok+' / '+g.points+'</b></div>'
+      +'<div class="gw-line"><span>耗时</span><b>'+g.duration+' s</b></div>'
+      +'<div class="gw-line"><span>信号</span><b>'+g.signal+' dBm</b></div>'
+      +'<div class="gw-bar"><i style="width:'+(ok/g.points*100)+'%;background:'+colors[i]+'"></i>'
+      +(g.failures?'<i style="width:'+(g.failures/g.points*100)+'%;background:#E48FA5"></i>':'')+'</div>'
+      +'</div>';
+  }).join('');
+
+  renderGantt(colors);
+
+$('#lossTbody').innerHTML=losses.map(l=>{
+    const bad=l.status==='已失败';
+    return '<tr><td><span style="font-size:11px">'+l.point+'</span><span class="sub">'+l.motor+'</span></td>'
+      +'<td><span style="font-size:11px;color:var(--text-2)">'+l.reason+'</span></td>'
+      +'<td><span class="tag">'+l.retry+'</span></td>'
+      +'<td><span class="badge '+(bad?'crit':'warn')+'">'+(bad?'失败':'待补')+'</span></td></tr>';
+  }).join('');
+
+  $('#pointTbody').innerHTML=pointHealth.map(p=>{
+    const bad=p.rate<95;
+    return '<tr><td><span style="font-size:11px">'+p.point+'</span></td>'
+      +'<td><span class="name" style="font-size:11.5px">'+motorMap[p.motor].name+'</span><span class="sub">'+p.motor+' · '+motorMap[p.motor].lineName+'</span></td>'
+      +'<td><span class="tag">'+p.gw+'</span></td>'
+      +'<td><span class="mc" style="color:'+(p.rssi<-88?'var(--crit)':'var(--text-2)')+'">'+p.rssi+'</span></td>'
+      +'<td><span class="mc '+(bad?'bad':'')+'">'+p.rate+'<small>%</small></span></td>'
+      +'<td><span style="font-size:11px;color:var(--text-3)">'+p.err+'</span></td>'
+      +'<td><span style="font-size:11px;color:var(--text-3)">'+p.last+'</span></td></tr>';
+  }).join('');
+}
+
+function renderTopology(){
+  renderTopoSVG();
+  $('#gwTbody').innerHTML=gateways.map(g=>
+    '<tr><td><span class="name">'+g.code+'</span><span class="sub">LoRa 网关</span></td>'
+    +'<td><span class="num" style="font-size:11px">'+g.host+':502</span></td>'
+    +'<td>'+g.fw+'</td><td>'+g.points+'</td><td class="num">'+g.lastHeart+'</td>'
+    +'<td><span class="mc">'+g.signal+'</span><small style="color:var(--text-3)"> dBm</small></td>'
+    +'<td><span class="badge ok">在线</span></td>'
+    +'<td><button class="btn btn-ghost btn-sm">召测</button></td></tr>').join('');
+
+  const kinds=[['温度','T',0.1],['电流 A','C',0.1],['电流 B','C',0.1],['电流 C','C',0.1],['振动','V',0.01]];
+  const rows=[];
+  motors.slice(0,3).forEach(m=>{
+    kinds.forEach((k,ki)=>{
+      rows.push('<tr><td><span style="font-size:11px">'+k[1]+'-'+m.code+'-0'+(ki+1)+'</span></td>'
+        +'<td>'+m.name+'</td><td><span class="tag">'+k[0]+'</span></td><td>'+m.gw+'</td>'
+        +'<td class="num">'+(ki+1)+'</td><td class="num">'+(4000+ki*10)+'</td><td>'+k[2]+'</td>'
+        +'<td><span style="font-size:11px;color:var(--text-3)">'+m.last+'</span></td>'
+        +'<td><span class="badge ok">正常</span></td></tr>');
+    });
+  });
+  $('#pointCfgTbody').innerHTML=rows.join('');
+}
+
+function renderPolicy(){
+  $('#policyTbody').innerHTML=policies.map(p=>
+    '<tr><td><span class="name">'+p.name+'</span></td>'
+    +'<td><span class="tag">'+p.scope+'</span></td><td>'+p.temp+'</td><td>'+p.cur+'</td>'
+    +'<td>'+p.over+'</td><td>'+p.imb+'</td><td>'+p.vib+'</td><td>'+p.conf+'</td>'
+    +'<td><span class="badge mut">'+p.count+' 台</span></td></tr>').join('');
+
+  const rows=[
+    ['采集周期','15 分钟','范围 1–120 分钟'],
+    ['并发度','5（每网关 1 worker）','上限 = 网关数'],
+    ['单点超时','3 秒','超时进入补采，不阻塞同网关'],
+    ['周期预算','9 分钟（周期 × 60%）','超出标记 late'],
+    ['补采','1 / 3 / 9 分钟，最多 3 次','超过标记 failed'],
+    ['熔断','连续失败 5 次，60 秒','断网网关不逐点重试'],
+    ['保留','180 天（按月分区）','按月 DROP']
+  ];
+  $('#samplingSettings').innerHTML=rows.map(r=>
+    '<div class="kv" style="align-items:flex-start"><span class="k" style="width:70px;flex:none">'+r[0]+'</span>'
+    +'<span class="v" style="text-align:left;flex:1;font-weight:600">'+r[1]
+    +'<span style="display:block;font-size:10px;color:var(--text-3);font-weight:400">'+r[2]+'</span></span></div>').join('');
+
+  const logs=[
+    {t:'12-08 14:20',tp:'窑尾 · 高温风机',ch:'温度上限 90 → 92 ℃',n:14,by:'王工',ap:'已批'},
+    {t:'12-05 09:10',tp:'高压主传 · 磨机',ch:'振动阈值 4.5 → 4.0 mm/s',n:18,by:'张工',ap:'已批'},
+    {t:'11-28 16:40',tp:'辅机房 · 风机水泵',ch:'确认次数 3 → 4 次',n:15,by:'李工',ap:'已批'},
+    {t:'11-21 10:05',tp:'通用 · 低压电机',ch:'过载偏离 +12% → +10%',n:52,by:'王工',ap:'已批'}
+  ];
+  $('#policyLogTbody').innerHTML=logs.map(l=>
+    '<tr><td class="num" style="font-size:11px;color:var(--text-3)">'+l.t+'</td>'
+    +'<td><span class="name" style="font-size:11.5px">'+l.tp+'</span></td>'
+    +'<td><span style="font-size:11px;color:var(--text-2)">'+l.ch+'</span></td>'
+    +'<td><span class="badge mut">'+l.n+' 台</span></td><td>'+l.by+'</td>'
+    +'<td><span class="badge ok">'+l.ap+'</span></td></tr>').join('');
+
+  $('#notifySettings').innerHTML=
+    kv('通道','飞书应用机器人（长连接）')+kv('接收群','设备科值班群 · 3 人')
+    +kv('静默时段','22:30 – 06:30')+kv('升级规则','30 分钟未认领 → 科长')
+    +kv('今日送达','14 / 14 · 100%')
+    +'<div class="feishu" style="margin-top:10px">'
+    +'<div class="fh"><b>飞书卡片预览</b><span>· 告警通知</span></div>'
+    +'<div class="ft">【严重】篦冷机风机 温度越限</div>'
+    +'<div class="fd">M-013 · 一期生产线 · 窑烧成 · 负责人 张工<br>实测 91.2 ℃ / 上限 85 ℃ · 已连续 3 次确认</div>'
+    +'<div class="fa"><span>查看详情</span><span>标记已解决</span></div>'
+    +'</div>';
+}
+
+/* ============================================================
+   对比分析
+   ============================================================ */
+const STATUS_COLOR={ok:'#0F7B52',warn:'#A85A05',crit:'#B32248',off:'#94A3B8'};
+
+function renderScatter(){
+  const el=$('#scatter'); if(!el) return;
+  const W=Math.max(420,el.clientWidth||720), H=330;
+  const P={l:42,r:16,t:16,b:46};
+  const xMin=40,xMax=100,yMin=40,yMax=100;
+  const X=v=>P.l+(v-xMin)/(xMax-xMin)*(W-P.l-P.r);
+  const Y=v=>P.t+(yMax-v)/(yMax-yMin)*(H-P.t-P.b);
+  let g='';
+  for(let v=40;v<=100;v+=10){
+    g+='<line x1="'+P.l+'" y1="'+Y(v).toFixed(1)+'" x2="'+(W-P.r)+'" y2="'+Y(v).toFixed(1)+'" stroke="#EFF3F8"/>';
+    g+='<text x="'+(P.l-7)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="#8A97A8">'+v+'</text>';
+    g+='<line x1="'+X(v).toFixed(1)+'" y1="'+P.t+'" x2="'+X(v).toFixed(1)+'" y2="'+(H-P.b)+'" stroke="#F6F8FB"/>';
+    g+='<text x="'+X(v).toFixed(1)+'" y="'+(H-24)+'" text-anchor="middle" font-size="11" fill="#8A97A8">'+v+'</text>';
+  }
+  g+='<line x1="'+P.l+'" y1="'+Y(85).toFixed(1)+'" x2="'+(W-P.r)+'" y2="'+Y(85).toFixed(1)+'" stroke="#B32248" stroke-dasharray="5 4" opacity=".55"/>';
+  g+='<text x="'+(W-P.r-2)+'" y="'+(Y(85)-5).toFixed(1)+'" text-anchor="end" font-size="11" fill="#B32248">上限 85 ℃</text>';
+  g+='<line x1="'+X(90).toFixed(1)+'" y1="'+P.t+'" x2="'+X(90).toFixed(1)+'" y2="'+(H-P.b)+'" stroke="#94A3B8" stroke-dasharray="4 4" opacity=".5"/>';
+  g+='<text x="'+(X(90)-5).toFixed(1)+'" y="'+(P.t+12)+'" text-anchor="end" font-size="11" fill="#8A97A8">90%</text>';
+  const pts=motors.filter(m=>m.status!=='off').map(m=>{
+    const c=STATUS_COLOR[m.status];
+    return '<circle cx="'+X(m.load).toFixed(1)+'" cy="'+Y(m.temp).toFixed(1)+'" r="4.2" fill="'+c+'" fill-opacity=".7" stroke="#fff" stroke-width="1">'
+      +'<title>'+m.code+' '+m.name+' · '+m.load+'% · '+m.temp+' ℃</title></circle>';
+  }).join('');
+  g+='<text x="'+(W-P.r)+'" y="'+(H-6)+'" text-anchor="end" font-size="11" fill="#667085">负载 %</text>';
+
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+g+pts+'</svg>'
+    +'<div class="chart-legend" style="padding:6px 0 0;justify-content:flex-end">'
+    +'<span class="it"><i style="background:'+STATUS_COLOR.ok+';border-radius:50%;width:8px;height:8px"></i>正常 92</span>'
+    +'<span class="it"><i style="background:'+STATUS_COLOR.warn+';border-radius:50%;width:8px;height:8px"></i>预警 4</span>'
+    +'<span class="it"><i style="background:'+STATUS_COLOR.crit+';border-radius:50%;width:8px;height:8px"></i>告警 2</span>'
+    +'<span class="it" style="color:var(--text-3)">共 98 台（离线 2 台不参与）</span></div>';
+}
+
+function renderDonut(){
+  const counts={ok:0,warn:0,crit:0,off:0};
+  motors.forEach(m=>counts[m.status]++);
+  const total=motors.length, r=50, c=2*Math.PI*r;
+  let off=0, arcs='';
+  ['ok','warn','crit','off'].forEach(k=>{
+    const v=counts[k], len=c*v/total;
+    arcs+='<circle cx="80" cy="80" r="'+r+'" fill="none" stroke="'+STATUS_COLOR[k]+'" stroke-width="17" '
+      +'stroke-dasharray="'+len.toFixed(2)+' '+(c-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 80 80)"/>';
+    off+=len;
+  });
+  $('#donut').innerHTML='<svg viewBox="0 0 160 160">'+arcs
+    +'<text x="80" y="76" text-anchor="middle" font-size="26" font-weight="700" fill="#0B1220">'+total+'</text>'
+    +'<text x="80" y="96" text-anchor="middle" font-size="11" fill="#667085">台电机</text></svg>'
+    +'<div class="donut-legend">'+[['ok','正常'],['warn','预警'],['crit','告警'],['off','离线']].map(([k,t])=>
+      '<div class="row"><i style="background:'+STATUS_COLOR[k]+'"></i>'+t+'<b>'+counts[k]+'</b><span>'+(counts[k]/total*100).toFixed(0)+'%</span></div>'
+    ).join('')+'</div>';
+}
+
+function renderHeat(){
+  const lines=[];
+  ZONES.forEach(z=>z.lines.forEach(l=>lines.push({name:(z.short||z.name)+'·'+l.name,base:56+z.lines.indexOf(l)*2})));
+  const r=mulberry32(4242);
+  const data=lines.map((l,li)=>{
+    const arr=[];
+    for(let h=0;h<24;h++){
+      const amp=4.2+(li%4)*1.3, phase=li*2.4;
+      const diurnal=Math.sin((h-6+phase)/24*Math.PI*2)*amp+ (h>=8&&h<=18?2.4:0);
+      arr.push(round(l.base+diurnal+(r()-0.5)*3.4+li*1.6,1));
+    }
+    return arr;
+  });
+  const flat=data.flat();
+  const min=Math.min.apply(null,flat), max=Math.max.apply(null,flat);
+  const stops=[[255,244,232],[253,226,205],[247,188,150],[224,130,85],[194,65,12]];
+  const color=v=>{
+    const t=Math.max(0,Math.min(1,(v-min)/((max-min)||1)));
+    const p=t*(stops.length-1), i=Math.min(stops.length-2,Math.floor(p)), f=p-i;
+    const a=stops[i], b=stops[i+1];
+    return 'rgb('+Math.round(a[0]+(b[0]-a[0])*f)+','+Math.round(a[1]+(b[1]-a[1])*f)+','+Math.round(a[2]+(b[2]-a[2])*f)+')';
+  };
+  let html='<div class="heat-scroll"><div class="heat-grid"><div class="heat-lbl"></div>';
+  for(let h=0;h<24;h++) html+='<div class="heat-hour">'+(h%3===0?pad2(h):'')+'</div>';
+  data.forEach((arr,li)=>{
+    html+='<div class="heat-lbl" title="'+lines[li].name+'">'+lines[li].name+'</div>';
+    arr.forEach((v,h)=>{
+      html+='<div class="heat-cell" style="background:'+color(v)+'" title="'+pad2(h)+':00 · '+v+' ℃"></div>';
+    });
+  });
+  html+='</div></div><div class="heat-legend"><span>'+min+' ℃</span>'
+    +stops.map(s=>'<i style="background:rgb('+s.join(',')+')"></i>').join('')
+    +'<span>'+max+' ℃</span><span style="margin-left:auto">8 条产线 × 24 小时 · 按小时聚合</span></div>';
+  $('#heat').innerHTML=html;
+}
+
+function renderGroupedBars(){
+  const max=Math.max.apply(null,POWER_ORDER.map(k=>motors.filter(m=>m.power===k).length));
+  const rateTxt=POWER_ORDER.map(k=>{
+    const ms=motors.filter(m=>m.power===k);
+    const ab=ms.filter(m=>m.status==='crit'||m.status==='warn').length;
+    return POWER[k].name+'异常率 '+(ms.length?round(ab/ms.length*100,1):0)+'%';
+  }).join(' · ');
+  $('#gbars').innerHTML=POWER_ORDER.map(k=>{
+    const ms=motors.filter(m=>m.power===k);
+    const abn=ms.filter(m=>m.status==='crit'||m.status==='warn').length;
+    return '<div class="gb-row"><span style="font-size:11.5px;color:var(--text-2)">'+POWER[k].name+'</span>'
+      +'<div class="gb-track">'
+      +'<i class="a" style="width:'+(ms.length/max*100)+'%"></i>'
+      +'<i class="b" style="width:'+Math.max(2,abn/max*100)+'%"></i>'
+      +'</div>'
+      +'<span class="gb-val"><b>'+ms.length+'</b> / '+abn+'</span></div>';
+  }).join('')
+  +'<div class="gb-legend"><span><i style="background:var(--brand)"></i>台数</span><span><i style="background:var(--crit)"></i>异常台数</span><span style="color:var(--text-3)">数值：台数 / 异常</span>'
+  +'<span style="margin-left:auto">'+rateTxt+'</span></div>';
+}
+
+function renderWeekChart(){
+  const week=[4,7,3,9,6,8,4], wmax=Math.max.apply(null,week);
+  $('#weekChart').innerHTML='<div class="week" style="height:120px">'+week.map((v,i)=>
+    '<div class="col '+(v===wmax?'hi':'')+'"><i style="height:'+(v/wmax*100)+'%"></i><em>'+['一','二','三','四','五','六','日'][i]+'</em></div>'
+  ).join('')+'</div>'
+  +'<div class="kv" style="margin-top:6px"><span class="k">7 天合计</span><span class="v">41 条 · 日均 5.9</span></div>'
+  +'<div class="kv"><span class="k">峰值</span><span class="v">周四 9 条</span></div>';
+}
+
+function renderAnalysis(){
+  renderScatter(); renderDonut(); renderHeat(); renderGroupedBars(); renderWeekChart();
+}
+
+/* ============================================================
+   路由
+   ============================================================ */
+const PAGE_META={
+  overview:['监测总览','4 个区域 · 13 条产线 · 100 台电机 · 每 15 分钟采集'],
+  motors:['电机台账','100 台 · 区域 / 产线 / 功率 / 负责人 / 状态筛选 · 表内滚动'],
+  analysis:['对比分析','温度 × 负载 · 状态构成 · 24h 热力图 · 功率类型对比'],
+  alarms:['告警中心','活跃 6 条 · 今日已闭环 11 条'],
+  collection:['采集健康','5 网关并行 · 周期预算 9 分钟'],
+  topology:['设备与链路','传感器 → LoRa 网关 → 采集服务 → 数据库 → 看板'],
+  policy:['策略与阈值','模板按区域下发 · 单机可覆盖'],
+  detail:['单机详情','指标 / 趋势 / 策略 / 同产线对比']
+};
+function go(page){
+  state.page=page;
+  $$('.page').forEach(el=>el.classList.remove('active'));
+  const el=$('#page-'+page); if(el) el.classList.add('active');
+  const navPage=page==='detail'?'motors':page;
+  $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===navPage));
+  const meta=PAGE_META[page]||PAGE_META.overview;
+  $('#pageTitle').textContent=meta[0];
+  $('#pageSub').textContent=meta[1];
+  if(page==='overview'){ renderBand(); renderHealth(); renderPriority(); renderRuleDist(); renderLoop(); renderMatrix(); renderOverviewChart(); }
+  if(page==='motors'){ renderChips(); renderMotorTable(); }
+  if(page==='analysis') renderAnalysis();
+  if(page==='detail') renderDetail(state.detailCode);
+  if(page==='alarms'){ renderAlarmBand(); renderAlarms(); }
+  if(page==='collection') renderCollection();
+  if(page==='topology') renderTopology();
+  if(page==='policy') renderPolicy();
+  try{ history.replaceState(null,'','#'+page+(page==='detail'?'/'+state.detailCode:'')); }catch(err){}
+  window.scrollTo({top:0});
+}
+function openMotor(code){ state.detailCode=code; go('detail'); }
+
+function openDrawer(){ $('#scrim').classList.add('on'); $('#drawer').classList.add('on'); }
+function closeDrawer(){ $('#scrim').classList.remove('on'); $('#drawer').classList.remove('on'); }
+
+/* ============================================================
+   移动端
+   ============================================================ */
+const FOLLOW=new Set(['M-013','M-047','M-026']);
+function mHeaderHTML(mode,m){
+  const u=ownerMap[state.mUser]||OWNERS[0];
+  if(mode==='detail'){
+    return '<div class="row"><button class="m-back" id="mBack"><i data-icon="back"></i></button>'
+      +'<div><h1 style="font-size:15px">电机详情</h1><div class="sub">'+m.code+' · '+m.zoneName+' · '+m.lineName+'</div></div>'
+      +'<div style="margin-left:auto"><span class="badge '+STATUS_META[m.status].badge+'">'+STATUS_META[m.status].label+'</span></div></div>';
+  }
+  if(mode==='alarms'){
+    const mine=alarms.filter(a=>a.ownerId===u.id&&a.status!=='已闭环');
+    const d=mine.filter(a=>a.status==='待处理').length,p=mine.length-d;
+    return '<div class="row"><div><h1>我的告警</h1><div class="sub">'+u.short+' · 待处理 '+d+' · 处理中 '+p+'</div></div>'
+      +'<div style="margin-left:auto"><span class="badge '+(mine.length?'crit':'ok')+'">'+mine.length+' 条活跃</span></div></div>';
+  }
+  if(mode==='me') return '<div class="row"><div><h1>我的账号</h1><div class="sub">账号信息 · 负责设备 · 通知</div></div></div>';
+  const mine=motors.filter(x=>x.ownerId===u.id);
+  const abn=mine.filter(x=>x.status==='crit'||x.status==='warn').length;
+  return '<div class="row"><div class="avatar" style="width:30px;height:30px;font-size:12px;border-radius:9px">'+u.name.charAt(0)+'</div>'
+    +'<div><h1 style="font-size:15.5px">我的电机</h1><div class="sub">'+u.short+' · '+u.zoneNames.join('、')+' · 负责 '+mine.length+' 台</div></div>'
+    +'<div style="margin-left:auto">'+(abn?'<span class="badge crit">'+abn+' 台异常</span>':'<span class="badge ok">全部正常</span>')+'</div></div>'
+    +'<div class="m-search"><i data-icon="search"></i><input id="mSearch" placeholder="搜索编号 / 名称 / 位置" value="'+state.mQuery+'"></div>';
+}
+function renderMobileList(){
+  $('#mHeader').innerHTML=mHeaderHTML('list');
+  injectIcons($('#mHeader'));
+  const u=ownerMap[state.mUser]||OWNERS[0];
+  const ms=motors.filter(m=>{
+    if(m.ownerId!==state.mUser) return false;
+    if(state.mFilter==='abn'&&!(m.status==='crit'||m.status==='warn')) return false;
+    if(state.mFilter!=='all'&&state.mFilter!=='abn'&&m.zone!==state.mFilter) return false;
+    if(state.mQuery){
+      const q=state.mQuery.toLowerCase();
+      if(!(m.code.toLowerCase().includes(q)||m.name.toLowerCase().includes(q)||m.loc.toLowerCase().includes(q))) return false;
+    }
+    return true;
+  });
+  const myZones=ZONES.filter(z=>z.owner===state.mUser);
+  const chips=[{k:'all',t:'全部'},{k:'abn',t:'异常'}].concat(myZones.map(z=>({k:z.code,t:z.short})));
+  $('#m-list').innerHTML='<div class="m-chips">'+chips.map(c=>
+      '<button class="chip '+(state.mFilter===c.k?'on':'')+'" data-mf="'+c.k+'">'+c.t+'</button>').join('')+'</div>'
+    +'<div class="m-tip">当前账号 <b>'+u.short+'</b> · '+u.role+'，仅显示其负责的 '+ms.length+' 台电机与检测数据；切换账号请到「我的」。</div>'
+    +ms.map(m=>{
+      const p=POWER[m.power];
+      return '<article class="m-card '+(m.status==='off'?'off':'')+'" data-motor="'+m.code+'">'
+        +'<div class="m-top"><b>'+m.name+'</b><span class="badge '+STATUS_META[m.status].badge+'">'+STATUS_META[m.status].label+'</span></div>'
+        +'<div class="m-loc">'+m.code+' · '+m.zoneName+' · '+m.lineName+' · <span style="color:'+p.color+'">'+m.powerName+'</span></div>'
+        +'<div class="m-metrics">'
+        +'<div class="m-metric"><div class="l">温度</div><div class="v" style="color:'+(m.temp>85?'var(--crit)':'var(--m-temp)')+'">'+(m.status==='off'?'—':m.temp.toFixed(1))+'<small>℃</small></div></div>'
+        +'<div class="m-metric"><div class="l">电流</div><div class="v" style="color:var(--m-amp)">'+(m.status==='off'?'—':m.avg.toFixed(0))+'<small>A</small></div></div>'
+        +'<div class="m-metric"><div class="l">振动</div><div class="v" style="color:var(--m-vib)">'+(m.status==='off'?'—':m.vib.toFixed(2))+'<small>mm/s</small></div></div>'
+        +'</div>'
+        +'<div class="m-foot"><span>'+m.gw+'</span><span>·</span><span>'+m.last+'</span><span class="sp"></span><span style="color:var(--brand);font-weight:600">详情 ›</span></div>'
+        +'</article>';
+    }).join('')||'<div class="m-empty">没有匹配的电机</div>';
+  injectIcons($('#m-list'));
+  $$('#m-list [data-mf]').forEach(b=>b.onclick=()=>{ state.mFilter=b.dataset.mf; renderMobileList(); });
+  $$('#m-list [data-motor]').forEach(el=>el.onclick=()=>{ state.detailCode=el.dataset.motor; mgo('detail'); });
+  const si=$('#mSearch');
+  if(si) si.oninput=()=>{ state.mQuery=si.value; const pos=si.selectionStart; renderMobileList(); const n=$('#mSearch'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } };
+}
+function renderMobileDetail(){
+  const m=motorMap[state.detailCode]||motors[0];
+  $('#mHeader').innerHTML=mHeaderHTML('detail',m);
+  injectIcons($('#mHeader'));
+  const pct=Math.min(100,Math.max(2,m.temp/85*100));
+  const myAlarms=alarms.filter(a=>a.motor===m.code);
+  $('#m-detail').innerHTML=
+    '<div class="m-hero">'
+    +'<div class="top"><div><div class="name">'+m.name+'</div><div class="loc">'+m.code+' · '+m.zoneName+' · '+m.lineName+' · '+m.powerName+' '+m.kw+' kW</div></div>'
+    +'<div style="margin-left:auto"><span class="badge '+STATUS_META[m.status].badge+'">'+STATUS_META[m.status].label+'</span></div></div>'
+    +'<div class="m-big"><span class="v num" style="'+(m.temp>85?'color:var(--crit)':'')+'">'+(m.status==='off'?'--':m.temp.toFixed(1))+'</span><span class="u">℃</span></div>'
+    +'<div class="m-bar"><i style="width:'+pct+'%;background:'+(m.temp>85?'var(--crit)':m.temp>79?'var(--warn)':'var(--ok)')+'"></i></div>'
+    +'<div class="m-foot" style="margin-top:6px"><span>'+m.state+'</span><span>·</span><span>'+m.last+' 采集</span><span class="sp"></span><span>上限 85 ℃</span></div>'
+    +'<div class="m-foot" style="margin-top:2px"><span>'+m.gw+'</span><span>·</span><span>'+m.signal+' dBm</span><span class="sp"></span><span>'+m.zoneName+'</span></div>'
+    +'</div>'
+    +'<div class="m-metrics" style="margin-bottom:8px">'
+    +'<div class="m-card" style="margin:0;padding:8px"><div class="l" style="font-size:10px;color:var(--text-3)">平均电流</div><div style="font-size:17px;font-weight:700;color:var(--m-amp)">'+m.avg.toFixed(1)+'<small style="font-size:10px;color:var(--text-3)"> A</small></div><div style="font-size:10px;color:var(--text-3)">不平衡 '+m.imb+'%</div></div>'
+    +'<div class="m-card" style="margin:0;padding:8px"><div class="l" style="font-size:10px;color:var(--text-3)">振动总值</div><div style="font-size:17px;font-weight:700;color:var(--m-vib)">'+m.vib.toFixed(2)+'<small style="font-size:10px;color:var(--text-3)"> mm/s</small></div><div style="font-size:10px;color:var(--text-3)">阈值 4.5</div></div>'
+    +'<div class="m-card" style="margin:0;padding:8px"><div class="l" style="font-size:10px;color:var(--text-3)">负载率</div><div style="font-size:17px;font-weight:700;color:var(--m-load)">'+m.load.toFixed(0)+'<small style="font-size:10px;color:var(--text-3)"> %</small></div><div style="font-size:10px;color:var(--text-3)">额定 '+m.rated+' A</div></div>'
+    +'</div>'
+    +'<div class="m-sec"><h3>24 小时温度趋势<span>每 15 分钟</span></h3><div id="mChart" style="position:relative"></div></div>'
+    +'<div class="m-sec"><h3>采集信息<span>本轮完整</span></h3>'
+    +'<div class="m-kv"><span class="k">网关</span><span class="v">'+m.gw+'</span></div>'
+    +'<div class="m-kv"><span class="k">信号 / SNR</span><span class="v">'+m.signal+' dBm / 8.4 dB</span></div>'
+    +'<div class="m-kv"><span class="k">最后采集</span><span class="v">'+m.last+'</span></div>'
+    +'<div class="m-kv"><span class="k">下一周期</span><span class="v">09:45</span></div></div>'
+    +'<div class="m-sec"><h3>告警<span>'+(myAlarms.length||0)+' 条</span></h3>'
+    +(myAlarms.length?myAlarms.map(a=>
+      '<div class="m-alarm"><span class="d" style="background:'+(a.level==='crit'?'var(--crit)':'var(--warn)')+'"></span>'
+      +'<div><b>'+a.rule+' · '+a.value+'</b><p>'+a.status+' · '+a.owner+'</p></div><time>'+a.time+'</time></div>').join('')
+      :'<div style="font-size:11px;color:var(--text-3);padding:4px 0">近 30 天无告警记录</div>')
+    +'</div>'
+    +'<div style="display:flex;gap:6px;margin:2px 0 6px">'
+    +'<button class="btn btn-ghost" style="flex:1;justify-content:center"><i data-icon="refresh"></i>召测</button>'
+    +(()=>{
+        const act=myAlarms.find(a=>a.status!=='已闭环');
+        if(act) return '<button class="btn btn-primary" style="flex:1;justify-content:center" data-open-sheet="'+act.id+'"><i data-icon="check"></i>闭环告警</button>';
+        return '<button class="btn btn-primary" style="flex:1;justify-content:center" data-goto-alarms="1"><i data-icon="bell"></i>全部告警</button>';
+      })()
+    +'</div>';
+  injectIcons($('#m-detail'));
+  const s=motorSeries(m,'temp','24h');
+  drawChart($('#mChart'),{
+    uid:'m'+m.code, labels:s.labels, unit:' ℃', width:360, height:164,
+    threshold:{value:85,label:'85 ℃'},
+    series:[{name:'温度',color:'#C2410C',data:s.data}]
+  });
+  const b=$('#mBack'); if(b) b.onclick=()=>mgo('list');
+  const os=$('#m-detail [data-open-sheet]'); if(os) os.onclick=()=>openSheet(os.dataset.openSheet);
+  const ga=$('#m-detail [data-goto-alarms]'); if(ga) ga.onclick=()=>mgo('alarms');
+}
+function renderMobileAlarms(){
+  $('#mHeader').innerHTML=mHeaderHTML('alarms');
+  injectIcons($('#mHeader'));
+  const u=ownerMap[state.mUser]||OWNERS[0];
+  const mine=alarms.filter(a=>a.ownerId===state.mUser);
+  const openList=mine.filter(a=>a.status!=='已闭环');
+  const closedList=mine.filter(a=>a.status==='已闭环');
+  const showClosed=state.mAlarmFilter==='closed';
+  const list=showClosed?closedList:openList;
+  $('#m-alarms').innerHTML='<div class="m-chips">'
+    +'<button class="chip '+(showClosed?'':'on')+'" data-ma="open">待处理 '+openList.length+'</button>'
+    +'<button class="chip '+(showClosed?'on':'')+'" data-ma="closed">已闭环 '+closedList.length+'</button></div>'
+    +'<div class="m-tip">仅显示当前账号（'+u.short+'）负责设备的告警；点击「处理」当场闭环，点击卡片查看该电机数据。</div>'
+    +(list.length?list.map(a=>{
+      const m=motorMap[a.motor];
+      const done=a.status==='已闭环';
+      return '<article class="m-card" data-motor="'+m.code+'">'
+        +'<div class="m-top"><b>'+a.rule+'</b><span class="badge '+(done?'ok':(a.level==='crit'?'crit':'warn'))+'">'+(done?'已闭环':(a.level==='crit'?'严重':'预警'))+'</span></div>'
+        +'<div class="m-loc">'+m.name+' · '+a.motor+' · '+m.lineName+'</div>'
+        +'<div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:18px;font-weight:700;color:'+(done?'var(--text-2)':(a.level==='crit'?'var(--crit)':'var(--warn)'))+'">'+a.value+'</span>'
+        +'<span style="font-size:10px;color:var(--text-3)">阈值 '+a.limit+'</span></div>'
+        +'<div class="m-foot"><span>'+(done?((a.owner||u.short)+' '+(a.closedAt||'—')+' 闭环'):('持续 '+a.dur))+'</span><span class="sp"></span>'
+        +(done?'':'<button class="btn btn-primary btn-sm" data-close="'+a.id+'" style="padding:4px 12px;font-size:12px">处理</button>')
+        +'</div></article>';
+    }).join(''):'<div class="m-empty">'+(showClosed?'暂无已闭环记录':'当前没有待处理告警')+'</div>');
+  injectIcons($('#m-alarms'));
+  $$('#m-alarms [data-ma]').forEach(b=>b.onclick=()=>{ state.mAlarmFilter=b.dataset.ma; renderMobileAlarms(); });
+  $$('#m-alarms [data-close]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openSheet(b.dataset.close); });
+  $$('#m-alarms [data-motor]').forEach(el=>el.onclick=()=>{ state.detailCode=el.dataset.motor; mgo('detail'); });
+}
+
+function mkv(k,v){ return '<div class="m-kv"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; }
+function renderMobileMe(){
+  $('#mHeader').innerHTML=mHeaderHTML('me');
+  injectIcons($('#mHeader'));
+  const u=ownerMap[state.mUser]||OWNERS[0];
+  const mine=motors.filter(m=>m.ownerId===u.id);
+  const c={ok:0,warn:0,crit:0,off:0}; mine.forEach(m=>c[m.status]++);
+  const abn=c.crit+c.warn;
+  const cnt={}; OWNERS.forEach(o=>cnt[o.id]=motors.filter(m=>m.ownerId===o.id).length);
+  const follow=Array.from(FOLLOW).filter(code=>motorMap[code]&&motorMap[code].ownerId===u.id);
+  $('#m-me').innerHTML=
+    '<div class="m-acc">'
+    +'<div class="top"><div class="avatar">'+u.name.charAt(0)+'</div>'
+    +'<div style="min-width:0"><div class="nm">'+u.name+'（'+u.short+'）</div><div class="rl">'+u.dept+' · '+u.role+' · '+u.title+'</div></div>'
+    +'<span class="badge ok" style="margin-left:auto">已登录</span></div>'
+    +'<div class="stats">'
+    +'<div class="st"><b class="num">'+mine.length+'</b><span>负责电机</span></div>'
+    +'<div class="st"><b class="num" style="color:'+(abn?'var(--crit)':'var(--ok)')+'">'+abn+'</b><span>异常</span></div>'
+    +'<div class="st"><b class="num">'+(mine.length-c.off)+'</b><span>在线</span></div>'
+    +'<div class="st"><b class="num">'+c.off+'</b><span>离线</span></div>'
+    +'</div></div>'
+    +'<div class="m-sec"><h3>账号信息<span>按负责人授权可见</span></h3>'
+    +mkv('姓名',u.name)+mkv('工号',u.emp)+mkv('部门 / 岗位',u.dept+' · '+u.role)+mkv('技术职级',u.title)
+    +mkv('负责区域',u.zoneNames.join('、'))+mkv('联系电话',u.phone)+mkv('登录账号',u.emp.toLowerCase()+'@plant')+mkv('最近登录',u.login)
+    +'</div>'
+    +'<div class="m-sec"><h3>我的权限<span>移动端角色</span></h3>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;padding:2px 0">'
+    +['查看名下检测数据','现场闭环告警','接收飞书告警推送'].map(x=>'<span class="tag" style="font-size:11px">'+x+'</span>').join('')
+    +'</div></div>'
+    +'<div class="m-sec"><h3>切换账号（原型演示）<span>按负责人过滤数据</span></h3>'
+    +'<div class="m-chips" style="padding-bottom:2px">'+OWNERS.map(o=>
+      '<button class="chip '+(o.id===state.mUser?'on':'')+'" data-mu="'+o.id+'" title="'+o.zoneNames.join('、')+'">'+o.short+'<span class="cnt">'+cnt[o.id]+'</span></button>').join('')
+    +'</div>'
+    +'<div style="font-size:10.5px;color:var(--text-3);margin-top:6px">实际系统中可见范围由登录账号决定，此处用于演示不同负责人的视角。</div></div>'
+    +'<div class="m-sec"><h3>我的关注<span>'+follow.length+' 台</span></h3>'
+    +(follow.length?follow.map(code=>{const m=motorMap[code];
+      return '<div class="m-kv" data-motor="'+code+'" style="cursor:pointer"><span class="k">'+m.name+' · '+m.code+'</span>'
+        +'<span class="v" style="color:'+(m.status==='crit'?'var(--crit)':m.status==='warn'?'var(--warn)':m.status==='off'?'var(--off)':'var(--ok)')+'">'+STATUS_META[m.status].label+(m.status==='off'?'':' · '+m.temp.toFixed(1)+' ℃')+'</span></div>';
+    }).join(''):'<div style="font-size:11px;color:var(--text-3);padding:4px 0">暂无名下关注设备，可在桌面端添加</div>')
+    +'</div>'
+    +'<div class="m-sec"><h3>通知</h3>'
+    +mkv('飞书卡片','已开启')+mkv('静默时段','22:30 – 06:30')+mkv('严重告警穿透','是')+'</div>'
+    +'<div class="m-sec"><h3>数据说明</h3>'
+    +mkv('采集周期','15 分钟')+mkv('数据延迟','约 3 分钟')+mkv('离线缓存','最近 20 台')+'</div>'
+    +'<div class="m-tip">移动端仅展示当前账号负责的电机与告警；阈值、网关、点位配置请在桌面端（管理端）操作。</div>'
+    +'<div style="text-align:center;font-size:10px;color:var(--text-3);padding:6px 0 2px">MotorPulse v2.0 · 原型演示</div>';
+  injectIcons($('#m-me'));
+  $$('#m-me [data-mu]').forEach(b=>b.onclick=()=>setMobileUser(b.dataset.mu));
+  $$('#m-me [data-motor]').forEach(el=>el.onclick=()=>{ state.detailCode=el.dataset.motor; mgo('detail'); });
+}
+let sheetAlarm=null;
+function openSheet(id){
+  const a=alarms.find(x=>x.id===id); if(!a) return;
+  sheetAlarm=a;
+  $('#mSheetTitle').textContent=a.rule+' · '+a.value;
+  $('#mSheetSub').textContent=motorMap[a.motor].name+' · '+a.motor+' · '+motorMap[a.motor].lineName;
+  const t=$('#mSheetText'); if(t) t.value='';
+  $('#mSheet').classList.add('on'); $('#mScrim').classList.add('on');
+}
+function closeSheet(){
+  $('#mSheet').classList.remove('on'); $('#mScrim').classList.remove('on');
+}
+function confirmSheet(){
+  if(!sheetAlarm) return;
+  const note=($('#mSheetText')||{}).value||'';
+  sheetAlarm.status='已闭环';
+  sheetAlarm.owner=(ownerMap[state.mUser]||OWNERS[0]).short;
+  sheetAlarm.closedAt='09:52';
+  const t=sheetAlarm;
+  closeSheet();
+  if(state.mScreen==='alarms') renderMobileAlarms();
+  if(state.mScreen==='detail') renderMobileDetail();
+  toast('已闭环：'+t.rule+(note?' · 已记录措施':''));
+  sheetAlarm=null;
+}
+function updateMBadge(){
+  const n=alarms.filter(a=>a.ownerId===state.mUser&&a.status!=='已闭环').length;
+  const b=$('.m-tabs .m-badge');
+  if(b){ b.textContent=n; b.style.display=n?'grid':'none'; }
+}
+function setMobileUser(id){
+  if(!ownerMap[id]||state.mUser===id) return;
+  state.mUser=id; state.mFilter='all'; state.mQuery='';
+  const u=ownerMap[id];
+  toast('已切换账号：'+u.short+' · '+u.zoneNames.join('、'));
+  if(state.mScreen==='list') renderMobileList();
+  else if(state.mScreen==='alarms') renderMobileAlarms();
+  else if(state.mScreen==='detail'){ const mm=motors.find(x=>x.ownerId===id); if(mm){ state.detailCode=mm.code; renderMobileDetail(); } }
+  renderMobileMe();
+  updateMBadge();
+}
+function mgo(screen){
+  state.mScreen=screen;
+  $$('.m-screen').forEach(el=>el.classList.remove('active'));
+  $$('.m-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===screen||(screen==='detail'&&b.dataset.m==='list')));
+  if(screen==='list'){ renderMobileList(); $('#m-list').classList.add('active'); }
+  if(screen==='detail'){ $('#m-detail').classList.add('active'); renderMobileDetail(); }
+  if(screen==='alarms'){ $('#m-alarms').classList.add('active'); renderMobileAlarms(); }
+  if(screen==='me'){ $('#m-me').classList.add('active'); renderMobileMe(); }
+  updateMBadge();
+  const b=$('.m-body'); if(b) b.scrollTop=0;
+}
+
+/* ============================================================
+   事件与初始化
+   ============================================================ */
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1700);
+}
+function setDensity(mode){
+  state.density=mode;
+  document.body.classList.toggle('compact',mode==='compact');
+  $$('#densitySeg button').forEach(b=>b.classList.toggle('on',b.dataset.density===mode));
+  if(state.page==='motors') renderMotorTable();
+}
+function bind(){
+  $$('.nav-item').forEach(el=>el.onclick=()=>go(el.dataset.page));
+  document.addEventListener('click',e=>{
+    const p=e.target.closest('[data-page]');
+    if(p&&!p.classList.contains('nav-item')) go(p.dataset.page);
+    const z=e.target.closest('[data-zone].zone-row');
+    if(z){ state.motorFilter.zone=z.dataset.zone; state.motorFilter.line='all'; go('motors'); }
+  });
+  $$('#densitySeg button').forEach(b=>b.onclick=()=>setDensity(b.dataset.density));
+  $('#phoneBtn').onclick=()=>{
+    document.body.classList.toggle('phone-preview');
+    if(document.body.classList.contains('phone-preview')) mgo('list');
+  };
+  $('#bellBtn').onclick=()=>go('alarms');
+  $('#drawerClose').onclick=closeDrawer;
+  $('#scrim').onclick=closeDrawer;
+  $('#exportBtn').onclick=()=>toast('已创建导出任务：'+$('#motorCount').textContent+'，稍后下载');
+  const gs=$('#globalSearch');
+  gs.oninput=()=>{
+    state.motorFilter.q=gs.value;
+    if(state.page!=='motors') go('motors'); else renderMotorTable();
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='/'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'){ e.preventDefault(); gs.focus(); }
+    if(e.key==='Escape'){ closeDrawer(); if(document.body.classList.contains('phone-preview')) document.body.classList.remove('phone-preview'); }
+  });
+  $$('#ovMetricSeg button').forEach(b=>b.onclick=()=>{
+    state.ovMetric=b.dataset.metric;
+    $$('#ovMetricSeg button').forEach(x=>x.classList.toggle('on',x===b));
+    renderOverviewChart();
+  });
+  $$('#ovRangeSeg button').forEach(b=>b.onclick=()=>{
+    state.ovRange=b.dataset.range;
+    $$('#ovRangeSeg button').forEach(x=>x.classList.toggle('on',x===b));
+    renderOverviewChart();
+  });
+  $$('.m-tabs button').forEach(b=>b.onclick=()=>mgo(b.dataset.m));
+  const sc=$('#mScrim'); if(sc) sc.onclick=closeSheet;
+  $$('#mSheet [data-sheet]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.sheet==='ok') confirmSheet(); else closeSheet();
+  });
+  $$('th.sortable').forEach(th=>th.onclick=()=>{
+    const k=th.dataset.sort;
+    state.motorFilter.sort=state.motorFilter.sort===k?'status':k;
+    renderMotorTable();
+  });
+  const hb=$('#hamburger');
+  if(hb) hb.onclick=e=>{ e.stopPropagation(); $('#sidebar').classList.toggle('open'); };
+  document.addEventListener('click',e=>{
+    if(window.innerWidth<=980&&!e.target.closest('.sidebar')&&!e.target.closest('#hamburger')) $('#sidebar').classList.remove('open');
+  });
+}
+
+bind();
+injectIcons(document);
+renderBand(); renderHealth(); renderPriority(); renderRuleDist(); renderLoop(); renderMatrix(); renderOverviewChart();
+
+(function boot(){
+  if(/[?&]density=compact/.test(location.search)) setDensity('compact');
+  const phone=/[?&]phone=1/.test(location.search);
+  const parts=(location.hash||'').replace('#','').split('/');
+  if(parts[0]==='detail'&&parts[1]&&motorMap[parts[1]]) state.detailCode=parts[1];
+  if(phone){
+    document.body.classList.add('phone-preview');
+    if(parts[0]==='detail') mgo('detail');
+    else if(parts[0]==='alarms') mgo('alarms');
+    else if(parts[0]==='me') mgo('me');
+    else mgo('list');
+    return;
+  }
+  if(window.innerWidth<=900){
+    if(parts[0]==='detail') mgo('detail');
+    else if(parts[0]==='alarms') mgo('alarms');
+    else if(parts[0]==='me') mgo('me');
+    else mgo('list');
+    return;
+  }
+  if(PAGE_META[parts[0]]){ go(parts[0]); return; }
+  go('overview');
+})();
+let _rt=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(_rt);
+  _rt=setTimeout(()=>{
+    if(state.page==='overview') renderOverviewChart();
+    if(state.page==='detail') drawDetailChart();
+    if(state.page==='analysis') renderScatter();
+  },200);
+});
+window.addEventListener('hashchange',()=>{
+  const parts=(location.hash||'').replace('#','').split('/');
+  if(parts[0]==='detail'&&parts[1]&&motorMap[parts[1]]){ state.detailCode=parts[1]; go('detail'); return; }
+  if(PAGE_META[parts[0]]) go(parts[0]);
+});
+(function deepLinkSheet(){
+  const mm=(location.search||'').match(/[?&]sheet=([A-Za-z0-9-]+)/);
+  if(mm&&alarms.some(x=>x.id===mm[1])) setTimeout(()=>openSheet(mm[1]),120);
+})();
+(function deepLinkAlarm(){
+  const mm=(location.search||'').match(/[?&]alarm=([A-Za-z0-9-]+)/);
+  if(mm&&alarms.some(a=>a.id===mm[1])) setTimeout(()=>openAlarm(mm[1]),40);
+})();
+</script>
+</body>
+</html>
