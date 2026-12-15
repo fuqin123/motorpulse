@@ -5,6 +5,30 @@
 
 ## 2026-12-15 · 项目启动与全程开发记录
 
+### 生产 Docker 部署实战（2026-12-15 晚，用户现场触发）
+
+用户在当前环境执行 `up -d postgres nginx` 触发 migrate `exit 255`，实际排查出三个部署坑（全部已修复并写进 DEPLOY.md FAQ）：
+
+- [bug] `exec /app/.venv/bin/alembic: no such file or directory` →
+  根因：**没有 `.dockerignore`**，`COPY backend/ ./` 把宿主机的 `backend/.venv` 打进镜像，覆盖了
+  backend-build 阶段 uv sync 装的 venv；宿主 venv 的脚本 shebang 是
+  `#!/home/cat/motorpulse/backend/.venv/bin/python`，容器里不存在 → exec 失败。
+  修复：仓库根新增 `.dockerignore`（排除 `.venv`/`node_modules`/`dist`/`.git` 等），重建镜像后迁移正常。
+  教训：多阶段构建里"复制应用代码"必须配 .dockerignore，否则宿主虚拟环境必污染镜像。
+- [bug] `.env` 里 `WEB_PORT=8180` 不生效，nginx 仍绑 80 →
+  原因：compose **变量插值**的 `.env` 默认从项目目录（compose 文件所在的 `deploy/`）读，
+  而不是仓库根；`env_file:`（容器内环境变量）才是相对 compose 文件解析到仓库根的。
+  修复：所有 compose 命令统一加 `--env-file .env`（DEPLOY.md 全文 27 处已同步）。
+  本机 80/8080 均被其他服务占用，最终 WEB_PORT=8180。
+- [bug] 改 `POSTGRES_PASSWORD` 后 `password authentication failed` →
+  原因：该变量只在**首次 initdb** 生效，旧数据卷密码不变；`--env-file` 后 compose 因环境变化重建了
+  postgres 容器（挂同一卷）→ 密码口径错位。修复：`down -v` 清卷，统一口径重新迁移+种子
+  （用户已确认数据可丢）。
+- [验证] 全套容器部署验收通过：6 服务 Up、nginx:8180 → healthz/readyz OK、admin 登录 200、
+  总览数据正常、**召测 M-013 done**（collector 容器 → simulator 容器，host=simulator，真实 Modbus
+  RTU 读取，温度 90.4 异常画像生效）。
+- [补] 新增 `README.md` 项目说明（架构/快速开始/账号/页面一览/演示要点/采集机制）。
+
 ### 部署文档（2026-12-15 傍晚）
 
 - 新增 `docs/DEPLOY.md`：Ubuntu 24.04 Docker 部署（构建/迁移/种子/启动顺序、模拟器与真实网关切换、

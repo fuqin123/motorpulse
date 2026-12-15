@@ -71,24 +71,28 @@ nano .env     # 至少修改：POSTGRES_PASSWORD、SESSION_SECRET
 
 ### 1.4 构建与启动
 
-在**仓库根目录**执行（compose 的 context/env_file 都是相对仓库根的相对路径）：
+在**仓库根目录**执行。两个注意点：
+
+- **必须带 `--env-file .env`**：compose 的变量插值默认从 `deploy/`（compose 文件所在目录）读 `.env`，
+  不加这个参数，`.env` 里的 `WEB_PORT`、`POSTGRES_PASSWORD` 等不会生效（容器内的环境变量 env_file 不受影响）。
+- **对外端口**：nginx 默认绑 80；被占用时在 `.env` 里改 `WEB_PORT=8180` 等后重新 `up -d nginx`。
 
 ```bash
 # 1) 构建镜像（首次约 3–5 分钟；前端在容器内 pnpm build）
-docker compose -f deploy/docker-compose.yml build
+docker compose --env-file .env -f deploy/docker-compose.yml build
 
 # 2) 启动数据库与入口
-docker compose -f deploy/docker-compose.yml up -d postgres nginx
+docker compose --env-file .env -f deploy/docker-compose.yml up -d postgres nginx
 
 # 3) 执行数据库迁移（一次性容器）
-docker compose -f deploy/docker-compose.yml run --rm migrate
+docker compose --env-file .env -f deploy/docker-compose.yml run --rm migrate
 
 # 4) 写入演示种子（幂等；含 100 电机/300 传感器/演示告警/24h 历史。真实台账用 Excel 导入替代）
-docker compose -f deploy/docker-compose.yml run --rm migrate python -m scripts.seed
+docker compose --env-file .env -f deploy/docker-compose.yml run --rm migrate python -m scripts.seed
 
 # 5) 启动应用进程
-docker compose -f deploy/docker-compose.yml up -d
-docker compose -f deploy/docker-compose.yml ps     # 全部 Up/Exited(0) 即正常
+docker compose --env-file .env -f deploy/docker-compose.yml up -d
+docker compose --env-file .env -f deploy/docker-compose.yml ps     # 全部 Up/Exited(0) 即正常
 ```
 
 ### 1.5 网关地址：模拟器模式 vs 真实硬件
@@ -99,19 +103,19 @@ seed 写入的网关地址是 `127.0.0.1:10500–10504`，**只在"宿主机直�
 **A. 使用内置模拟器（无硬件演示）** —— 把网关主机名改为服务名 `simulator`：
 
 ```bash
-docker compose -f deploy/docker-compose.yml exec postgres \
+docker compose --env-file .env -f deploy/docker-compose.yml exec postgres \
   psql -U motorpulse -c "update gateways set host='simulator';"
 ```
 
 改完等下一个采集周期（15 分钟内的整点槽位），或重启 collector 立即生效：
 
 ```bash
-docker compose -f deploy/docker-compose.yml restart collector
+docker compose --env-file .env -f deploy/docker-compose.yml restart collector
 ```
 
 **B. 接真实网关（生产）** —— 在页面"设备与链路"/台账里把 5 台网关的地址改为真实 IP 与端口
 （或用 Excel 导入覆盖）。此时可移除模拟器服务：编辑 `deploy/docker-compose.yml` 删掉 `simulator`
-服务段后 `docker compose -f deploy/docker-compose.yml up -d --remove-orphans`。
+服务段后 `docker compose --env-file .env -f deploy/docker-compose.yml up -d --remove-orphans`。
 
 ### 1.6 验证清单
 
@@ -131,17 +135,17 @@ curl -s http://localhost/readyz           # {"ok":true,"db":true}
 
 ```bash
 # 日志（JSON 结构化）
-docker compose -f deploy/docker-compose.yml logs -f api
-docker compose -f deploy/docker-compose.yml logs -f collector
+docker compose --env-file .env -f deploy/docker-compose.yml logs -f api
+docker compose --env-file .env -f deploy/docker-compose.yml logs -f collector
 
 # 重启 / 升级
-docker compose -f deploy/docker-compose.yml restart api collector
-docker compose -f deploy/docker-compose.yml build && \
-docker compose -f deploy/docker-compose.yml run --rm migrate && \
-docker compose -f deploy/docker-compose.yml up -d
+docker compose --env-file .env -f deploy/docker-compose.yml restart api collector
+docker compose --env-file .env -f deploy/docker-compose.yml build && \
+docker compose --env-file .env -f deploy/docker-compose.yml run --rm migrate && \
+docker compose --env-file .env -f deploy/docker-compose.yml up -d
 
 # 数据库备份（本期架构未含备份，如需可手动）
-docker compose -f deploy/docker-compose.yml exec postgres \
+docker compose --env-file .env -f deploy/docker-compose.yml exec postgres \
   pg_dump -U motorpulse motorpulse > backup_$(date +%F).sql
 ```
 
@@ -151,7 +155,7 @@ docker compose -f deploy/docker-compose.yml exec postgres \
 
 ```bash
 # 有外网的构建机（仓库根目录）
-docker compose -f deploy/docker-compose.yml build
+docker compose --env-file .env -f deploy/docker-compose.yml build
 docker save \
   motorpulse-migrate:2.0 motorpulse-api:2.0 motorpulse-collector:2.0 \
   motorpulse-simulator:2.0 motorpulse-web:2.0 -o mp-images.tar
@@ -203,16 +207,16 @@ cd D:\dev\motorpulse
 copy .env.example .env
 notepad .env                # 改 POSTGRES_PASSWORD / SESSION_SECRET
 
-docker compose -f deploy\docker-compose.yml build
-docker compose -f deploy\docker-compose.yml up -d postgres nginx
-docker compose -f deploy\docker-compose.yml run --rm migrate
-docker compose -f deploy\docker-compose.yml run --rm migrate python -m scripts.seed
-docker compose -f deploy\docker-compose.yml up -d
+docker compose --env-file .env -f deploy\docker-compose.yml build
+docker compose --env-file .env -f deploy\docker-compose.yml up -d postgres nginx
+docker compose --env-file .env -f deploy\docker-compose.yml run --rm migrate
+docker compose --env-file .env -f deploy\docker-compose.yml run --rm migrate python -m scripts.seed
+docker compose --env-file .env -f deploy\docker-compose.yml up -d
 
 curl http://localhost/healthz
 # 模拟器模式修正网关地址（同 1.5）
-docker compose -f deploy\docker-compose.yml exec postgres psql -U motorpulse -c "update gateways set host='simulator';"
-docker compose -f deploy\docker-compose.yml restart collector
+docker compose --env-file .env -f deploy\docker-compose.yml exec postgres psql -U motorpulse -c "update gateways set host='simulator';"
+docker compose --env-file .env -f deploy\docker-compose.yml restart collector
 ```
 
 浏览器访问 `http://localhost`。防火墙如需局域网访问：放行 80 端口入站。
@@ -303,6 +307,9 @@ pnpm preview --host 0.0.0.0 --port 4173
 
 | 现象 | 原因 / 处理 |
 |---|---|
+| migrate `exit 255`：`exec /app/.venv/bin/alembic: no such file or directory` | 构建上下文把**宿主机的 `backend/.venv`** 打进了镜像，覆盖了容器内 uv 装的 venv（shebang 指向宿主绝对路径）。仓库根已带 `.dockerignore`（排除 `.venv`/`node_modules`），若自己改了 Dockerfile 注意保留 |
+| `password authentication failed for user "motorpulse"` | 修改 `.env` 的 `POSTGRES_PASSWORD` 后 postgres 数据卷仍是旧密码初始化的（该变量只影响首次 initdb）。处理：`docker compose --env-file .env -f deploy/docker-compose.yml down -v` 清卷重来（数据会丢，重新迁移+seed） |
+| nginx 起不来 `bind host port 0.0.0.0:80 address already in use` | 80 被占：`.env` 改 `WEB_PORT=8180` 后 `docker compose --env-file .env -f deploy/docker-compose.yml up -d nginx` |
 | `collector 离线`（顶栏） | collector 容器没起或心跳超 90 秒：`docker compose logs collector`；注意 collector 有单实例 advisory lock |
 | 采集健康页成功率 0 / 传感器全部超时 | 容器部署后忘了改网关地址（见 1.5）；或模拟器没启动 |
 | 周期一直 `late` | 周期预算 = 周期 × 0.6；网关串行读取慢时在"采集设置"里调大周期或减小预算比例 |

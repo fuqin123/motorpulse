@@ -1,0 +1,25 @@
+# Docker 构建上下文排除（build context = 仓库根）
+# 关键：宿主机的 .venv / node_modules 绝不能进镜像（shebang 指向宿主绝对路径，会破坏容器内 uv 装的 venv）
+
+# Python
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# 版本库与文档（镜像不需要）
+.git/
+docs/
+ui_desgin/
+
+# 环境与本地文件
+.env
+.env.local
+*.log
