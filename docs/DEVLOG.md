@@ -5,6 +5,15 @@
 
 ## 2026-12-15 · 项目启动与全程开发记录
 
+### 部署文档（2026-12-15 傍晚）
+
+- 新增 `docs/DEPLOY.md`：Ubuntu 24.04 Docker 部署（构建/迁移/种子/启动顺序、模拟器与真实网关切换、
+  离线 save/load、运维命令）+ Windows 两种方式（Docker Desktop 同款流程；原生 Python/uv/pnpm/PG-zip 全 D 盘方案）。
+- [发现] 容器部署的隐藏坑：seed 写入的网关地址是 `127.0.0.1`，只在宿主机直跑 collector 时成立；
+  容器网络里必须改成服务名 `simulator`（演示）或真实网关 IP（生产）——文档 1.5 节给了修正 SQL 与重启命令。
+- [改进] compose 各服务显式 `image: motorpulse-<服务>:2.0`，镜像名可预期，离线 `docker save/load` 不再依赖
+  compose 自动命名（自动名取决于项目目录名，易错）；`docker compose config` 校验通过。
+
 ### 收尾（2026-12-15 傍晚）
 
 - [bug] collector 真实周期里告警通知入队崩溃 `'coroutine' object has no attribute 'owner_user_id'` →

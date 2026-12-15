@@ -8,6 +8,7 @@
 15 分钟一轮 Modbus 采集，阈值告警 + 飞书通知。单厂区、单机部署、在线用户 < 10。
 
 - 架构文档（唯一事实源）：`docs/ARCHITECTURE.md`
+- 部署文档（Ubuntu Docker / Windows）：`docs/DEPLOY.md`
 - UI 原型：`ui_desgin/index.html`（目录名拼写就是 `ui_desgin`，历史遗留，勿改名）
 - 开发记录（问题/bug/决策日志）：`docs/DEVLOG.md` — 每次开发必须追加记录
 
@@ -30,7 +31,7 @@ backend/          FastAPI + SQLAlchemy(async) + collector + simulator（uv 管�
 frontend/         React 19 + Vite 8(Rolldown) + AntD 6 + TanStack Router/Query + ECharts 6（pnpm）
 deploy/           Dockerfile(多阶段)、docker-compose.yml(生产)、docker-compose.dev.yml(开发 PG)、nginx.conf
 scripts/dev-proc.sh  开发进程管理：restart/stop/status（api/collector/simulator）
-docs/             ARCHITECTURE.md、DEVLOG.md
+docs/             ARCHITECTURE.md、DEPLOY.md、DEVLOG.md
 ```
 
 ## 常用命令（本地开发）

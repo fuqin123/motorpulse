@@ -19,6 +19,7 @@ services:
     # 不对外暴露端口（compose 网络内访问）
 
   migrate:
+    image: motorpulse-migrate:2.0
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -33,6 +34,7 @@ services:
     command: ["alembic", "upgrade", "head"]
 
   api:
+    image: motorpulse-api:2.0
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -54,6 +56,7 @@ services:
       options: { max-size: "10m", max-file: "5" }
 
   collector:
+    image: motorpulse-collector:2.0
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -72,6 +75,7 @@ services:
 
   # 硬件未到位时启动模拟器（生产接真实网关时移除本服务，改网关地址）
   simulator:
+    image: motorpulse-simulator:2.0
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -83,6 +87,7 @@ services:
       options: { max-size: "5m", max-file: "3" }
 
   nginx:
+    image: motorpulse-web:2.0
     build:
       context: ..
       dockerfile: deploy/Dockerfile
